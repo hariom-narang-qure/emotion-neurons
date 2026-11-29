@@ -24,7 +24,7 @@ python experiments/refusal-last-token/plot.py
 
 - `refusal_set_last_token/results.json`: one record per condition.
 - `report.html` (hover for values) and its screenshot `refusal_by_position.png`.
-- `replies.json` is kept on the local machine only, in `/realdata/hariom.narang/emotion-neurons/runs/`.
+- `refusal_set_last_token/replies.json`: every reply, per condition and category. `logs/`: the output of the run.
 
 ## Results
 

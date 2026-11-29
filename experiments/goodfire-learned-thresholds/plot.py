@@ -34,10 +34,10 @@ def label_of(run: str) -> str:
         return f"p{low}/p{100 - low}"
     if run.startswith("ablation_uniform"):
         return "uniform offsets (lambda 2)"
-    match = re.fullmatch(r"ablation_k24_lambda([0-9p]+)(?:_eps([0-9p]+))?(?:_lr([0-9p]+))?", run)
+    match = re.fullmatch(r"ablation_k24_lambda([0-9p]+)(?:_eps([0-9p]+))?(?:_lr([0-9p]+))?(?:_epochs([0-9]+))?", run)
     assert match, f"unexpected run name {run}"
-    lam, eps, lr = (None if v is None else v.replace("p", ".") for v in match.groups())  # 0p5 -> 0.5
-    extras = [f"eps {eps}"] * (eps is not None) + [f"lr {lr}"] * (lr is not None)
+    lam, eps, lr, epochs = (None if v is None else v.replace("p", ".") for v in match.groups())  # 0p5 -> 0.5
+    extras = [f"eps {eps}"] * (eps is not None) + [f"lr {lr}"] * (lr is not None) + [f"{epochs} epochs"] * (epochs is not None)
     return ", ".join([f"lambda {lam}", *extras])
 
 
@@ -72,8 +72,8 @@ def grid(ax: Axes) -> str:
 
 
 def labeled(name: str) -> bool:
-    """The eps and lr runs sit on the lambda curve and their labels would collide; the table and the tooltips name them."""
-    return "eps" not in name and "lr" not in name
+    """The eps, lr and epoch runs sit on the lambda curve and their labels would collide; the table and the tooltips name them."""
+    return "eps" not in name and "lr" not in name and "epochs" not in name
 
 
 def marks(cls: str, pts: dict[str, dict], ax: Axes, joined: bool) -> str:
@@ -158,7 +158,7 @@ def main():
 <body><main class="viz-root">
 <h1>{title}</h1>
 <p class="sub">Each MLP neuron of layers 24 to 31 is set to its median wherever its value lies inside its band. Scored on held-out text (105k tokens).
-Lower left is better: fewer cells left active, and less change to the next-token distribution. The unlabeled blue points are lambda 2 with another eps (0.02, 0.1) or lr (0.003, 0.03). Hover a point for its values.</p>
+Lower left is better: fewer cells left active, and less change to the next-token distribution. The unlabeled blue points are lambda 2 with another eps (0.02, 0.1), lr (0.003, 0.03) or 3 epochs. Hover a point for its values.</p>
 <div class="legend">{legend}</div>
 <figure><svg viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-label="KL per position against active share">
 {svg}

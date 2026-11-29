@@ -19,6 +19,9 @@ Learn `lo` and `hi` per neuron, instead of one percentile band for every neuron 
   - `baseline_k24_p{1,3,5,10}.yaml`: the fixed percentile bands with the median, layers 24 to 31, and their random controls.
   - `train_k24_<run>.yaml` and `ablation_k24_<run>.yaml`: one learned band and its held-out score, per run:
     `lambda` 0.5, 1, 2, 4, 8 (eps 0.05, lr 0.01); `lambda` 2 with eps 0.02 and 0.1; `lambda` 2 with lr 0.003 and 0.03.
+  - `train_k24_lambda2_epochs3.yaml`: 3 epochs. `train_k16_lambda2.yaml`, `train_k0_lambda2.yaml`: layers 16 to 31 and all 32.
+  - `baseline_k16_p{3,5}.yaml`, `baseline_k0_p{3,5}.yaml`: the percentile baselines at those depths.
+  - `plot.py` plots k = 24 only. The other depths are in the tables below.
   - `uniform_offsets.py` and `ablation_uniform_k24_lambda2.yaml`: the uniform control (below).
   - `plot.py`: `report.html`, the frontier plot, and its screenshot `frontier.png`.
 - `logs/`: the output of every run.
@@ -112,12 +115,40 @@ Layers 24 to 31, median replacement, 105k held-out tokens. Active share: the cel
   - lr 0.03 reaches a lower training loss than 0.01 (0.136 against 0.143). One epoch at lr 0.01 has not fully converged.
   - But on held-out text, its point is no better than the `lambda` curve. So the frontier, not the exact optimum, is what one epoch gives.
 
+### Deeper: layers 16 to 31 and all 32 layers
+
+- `train_k16_lambda2.yaml`, `train_k0_lambda2.yaml`: `lambda` 2, every layer from k to 31 trained together in one loss.
+  - Layers before k stay intact. The baselines ablate the same layers (`baseline_k16_p*.yaml`, `baseline_k0_p*.yaml`).
+  - Training time 126s (k = 16) and 159s (k = 0); peak 19.6 and 22.0 GB.
+
+| layers | band | active share | KL per position | loss change |
+|---|---|---|---|---|
+| 16 to 31 | p5/p95 | 0.107 | 0.273 | +0.229 |
+| 16 to 31 | p3/p97 | 0.065 | 0.501 | +0.437 |
+| 16 to 31 | learned, `lambda` 2 | 0.076 | 0.095 | +0.059 |
+| 0 to 31 | p5/p95 | 0.123 | 0.590 | +0.462 |
+| 0 to 31 | p3/p97 | 0.079 | 1.249 | +1.043 |
+| 0 to 31 | learned, `lambda` 2 | 0.114 | 0.159 | +0.077 |
+
+- The gain holds at every depth, and grows with the number of layers.
+  - All 32 layers: at a sparser point than p5/p95 (0.114 against 0.123), KL 0.159 against 0.590, and loss change +0.077 against +0.462.
+- At k = 0 the active share barely falls from the start (0.124 to 0.114 in training). The KL of 32 ablated layers is larger, so `lambda` 2 buys less sparsity there.
+  - A larger `lambda` would move k = 0 to sparser points. Not run.
+- Random controls: KL 3.5 to 3.8 (k = 16) and 8.4 (k = 0).
+
+### More epochs
+
+- `train_k24_lambda2_epochs3.yaml`: `lambda` 2 at k = 24, 3 epochs over the same 600k tokens (250s).
+- Held-out: active share 0.037, KL 0.056, loss change +0.036. Training loss 0.111, against 0.143 after one epoch.
+- `lambda` 4 after one epoch: active share 0.038, KL 0.059. So 3 epochs sit a little below the one-epoch curve.
+  - The frontier moves down with more training, but by little. One epoch already gives most of the gain.
+
 ## Still to do
 
-- Then k = 16 and k = 0, and the refusal rate under the learned thresholds.
+- The refusal rate under the learned thresholds.
+- A `lambda` sweep at k = 0.
 - Plots of the sorted activations of single neurons, with `lo`, `hi` and the median as vertical lines.
   - The thresholds files have what this needs. The activations come from `poles.layer_activations`.
-- More epochs or a higher lr, to see if the frontier itself moves down.
 
 ## Risks
 

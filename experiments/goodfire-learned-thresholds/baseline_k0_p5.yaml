@@ -1,0 +1,23 @@
+# Baseline for the learned bands: the fixed p5/p95 band with the median (p50), layers 0 to 31, on the held-out text,
+# with the random control. Same poles file and held-out text as the learned bands, so the points compare directly.
+#   python scripts/ablation.py --config experiments/goodfire-learned-thresholds/baseline_k0_p5.yaml   # GPU
+run_id: baseline_k0_p5
+model:
+  family: qwen1
+  name: Qwen/Qwen-7B-Chat
+  revision: 93a65d34827a3cc269b727e67004743b723e2f83
+results_dir: experiments/goodfire-learned-thresholds
+thresholds: experiments/goodfire-learned-thresholds/poles_qwen1/thresholds.safetensors
+low: p5
+high: p95
+replacement: p50
+text:
+  batch_size: 8
+  skip_first: 0
+  corpora:
+    - {name: fineweb-edu, path: HuggingFaceFW/fineweb-edu, config: sample-10BT, skip_tokens: 70000, tokens: 35000}
+    - {name: tinystories, path: roneneldan/TinyStories, skip_tokens: 70000, tokens: 35000}
+    - {name: ultrachat, path: HuggingFaceH4/ultrachat_200k, split: train_sft, field: messages, skip_tokens: 70000, tokens: 35000}
+ablations:
+  - {kind: band, start: 0}
+  - {kind: random, start: 0}

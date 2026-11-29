@@ -30,7 +30,8 @@ python scripts/refusal_set_ablation.py --config experiments/refusal-joint-writer
 - The MLP poles were run again: 210,389 tokens, not 210,676 (`refusal-median` README has the comparison).
 - The MLP-only control with the same median is `refusal-median`.
 - Committed: `poles_qwen1_attn/` (the attention medians), `joint_order/` (`orders.safetensors` and `results.json`), `refusal_set_joint/results.json`.
-- Kept on the local machine only, in `/realdata/hariom.narang/emotion-neurons/runs/`: the MLP poles file, `replies.json`, the run logs.
+- Also committed: `refusal_set_joint/replies.json` (every reply, per condition and category) and `logs/` (the output of the runs).
+- The MLP poles file is committed with the `refusal-median` results, at the path the configs read.
 
 ## Results
 

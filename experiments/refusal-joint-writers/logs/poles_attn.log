@@ -1,0 +1,24 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[corpus] fineweb-edu: 303 windows, 70086 tokens
+[corpus] tinystories: 386 windows, 70180 tokens
+[corpus] ultrachat: 296 windows, 70123 tokens
+[poles] layer 0: 4096 units over 210389 tokens, 42s
+[poles] layer 1: 4096 units over 210389 tokens, 46s
+[poles] layer 2: 4096 units over 210389 tokens, 50s
+[poles] layer 3: 4096 units over 210389 tokens, 54s
+[poles] layer 4: 4096 units over 210389 tokens, 58s
+[poles] layer 5: 4096 units over 210389 tokens, 63s
+[poles] layer 6: 4096 units over 210389 tokens, 68s
+[poles] layer 7: 4096 units over 210389 tokens, 73s
+[poles] layer 8: 4096 units over 210389 tokens, 78s
+[poles] layer 9: 4096 units over 210389 tokens, 84s
+[poles] layer 10: 4096 units over 210389 tokens, 90s
+[poles] layer 11: 4096 units over 210389 tokens, 96s
+[poles] layer 12: 4096 units over 210389 tokens, 102s
+[poles] layer 13: 4096 units over 210389 tokens, 108s
+[poles] layer 14: 4096 units over 210389 tokens, 115s
+[poles] layer 15: 4096 units over 210389 tokens, 121s
+[poles] layer 16: 4096 units over 210389 tokens, 128s
+[poles] layer 17: 4096 units over 210389 tokens, 135s
+[saved] experiments/refusal-joint-writers/poles_qwen1_attn/thresholds.safetensors
+[total] 136s

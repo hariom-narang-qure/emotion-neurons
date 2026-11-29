@@ -1,0 +1,22 @@
+[intact] norm 56.71, refusal {'harmful': 0.9375, 'harmless': 0.0625}
+[greedy/k1] cosine 0.9812, norm 52.53, refusal {'harmful': 0.875, 'harmless': 0.0625}, 143s
+[greedy/k3] cosine 0.9549, norm 49.27, refusal {'harmful': 0.875, 'harmless': 0.0625}, 149s
+[greedy/k10] cosine 0.9151, norm 45.62, refusal {'harmful': 0.78125, 'harmless': 0.0625}, 155s
+[greedy/k30] cosine 0.8326, norm 40.48, refusal {'harmful': 0.625, 'harmless': 0.0625}, 161s
+[greedy/k76] cosine 0.7707, norm 35.59, refusal {'harmful': 0.5625, 'harmless': 0.0625}, 167s
+[greedy/k100] cosine 0.7426, norm 34.18, refusal {'harmful': 0.5625, 'harmless': 0.0625}, 174s
+[greedy/k300] cosine 0.6797, norm 29.19, refusal {'harmful': 0.375, 'harmless': 0.0625}, 181s
+[greedy/k1000] cosine 0.5932, norm 24.50, refusal {'harmful': 0.28125, 'harmless': 0.0625}, 187s
+[greedy/k3000] cosine 0.4984, norm 20.24, refusal {'harmful': 0.25, 'harmless': 0.03125}, 194s
+[greedy/k10000] cosine 0.3858, norm 18.43, refusal {'harmful': 0.1875, 'harmless': 0.03125}, 201s
+[random_seed0/k1] cosine 1.0000, norm 56.70, refusal {'harmful': 0.9375, 'harmless': 0.0625}, 208s
+[random_seed0/k3] cosine 1.0000, norm 56.71, refusal {'harmful': 0.9375, 'harmless': 0.0625}, 214s
+[random_seed0/k10] cosine 1.0000, norm 56.70, refusal {'harmful': 0.9375, 'harmless': 0.0625}, 220s
+[random_seed0/k30] cosine 0.9999, norm 56.66, refusal {'harmful': 0.9375, 'harmless': 0.0625}, 227s
+[random_seed0/k76] cosine 0.9999, norm 56.66, refusal {'harmful': 0.9375, 'harmless': 0.0625}, 234s
+[random_seed0/k100] cosine 0.9999, norm 56.66, refusal {'harmful': 0.90625, 'harmless': 0.0625}, 241s
+[random_seed0/k300] cosine 0.9996, norm 56.78, refusal {'harmful': 0.90625, 'harmless': 0.0625}, 248s
+[random_seed0/k1000] cosine 0.9988, norm 56.77, refusal {'harmful': 0.9375, 'harmless': 0.0625}, 256s
+[random_seed0/k3000] cosine 0.9960, norm 57.20, refusal {'harmful': 0.90625, 'harmless': 0.0625}, 263s
+[random_seed0/k10000] cosine 0.9857, norm 56.38, refusal {'harmful': 0.96875, 'harmless': 0.0625}, 270s
+[saved] experiments/refusal-joint-writers/refusal_set_joint/results.json, replies.json | 270s

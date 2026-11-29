@@ -1,4 +1,4 @@
-"""The sparsest set of MLP neurons behind a direction, and its classification accuracy without them. GPU.
+"""The sparsest set of writer units behind a direction, and its classification accuracy without them. GPU.
 
     python scripts/direction_sets.py --config experiments/refusal-sparse-set/refusal_sparse_set.yaml
 
@@ -6,8 +6,8 @@
 - Writes to results/<run_id>/ (the config's results_dir):
   - results.json: the pool's share of the direction, per greedy order its set sizes and top neurons,
     the random-direction baseline, and per order and evaluation the accuracy curve;
-  - orders.safetensors: the direction, and per order `<name>/order` (layer * d_mlp + neuron);
-    greedy orders also `<name>/rebuilt`, the share of the direction rebuilt per step.
+  - orders.safetensors: the direction, the pool's block layout (`pool/*`, see `emotion_neurons.pool`), and per
+    order `<name>/order` (flat unit index); greedy orders also `<name>/rebuilt`, the share rebuilt per step.
 """
 
 import gc
@@ -31,46 +31,44 @@ from emotion_neurons.direction_sets import (
     capture_site,
     curve,
     curve_sizes,
-    flat_acts,
-    flat_w,
     neuron_order,
     neuron_parts,
     neuron_ranks,
-    pool_means,
     pool_poles,
     random_baseline,
     rebuilt_share,
     site_vectors,
     tail_rates,
-    unit_name,
-    w_down,
+    writer_weights,
 )
 from emotion_neurons.models import adapter_for
+from emotion_neurons.pool import Block, blocks_tensors, pool_replacement, unit_name
 from emotion_neurons.sparse import first_reaching
 
 torch.set_grad_enabled(False)
 
 
-def greedy_summary(ordering: Ordering, parts: Parts, direction: Vector, layers: list[int], d_mlp: int) -> dict:
+def greedy_summary(ordering: Ordering, parts: Parts, direction: Vector, blocks: list[Block]) -> dict:
     run = ordering.greedy
     r_hat = direction / direction.norm()
     top = [
-        unit_name(int(j), layers, d_mlp)
-        | {"projection": float(parts[:, j].double().cpu() @ r_hat), "norm": float(parts[:, j].norm())}
+        unit_name(int(j), blocks) | {"projection": float(parts[:, j].double().cpu() @ r_hat), "norm": float(parts[:, j].norm())}
         for j in run.order[:100]
     ]
+    writers = [unit_name(int(j), blocks)["writer"] for j in run.order]
     return {
         "size": len(run.order),
+        "writers": {kind: writers.count(kind) for kind in sorted(set(writers))},
         "rebuilt": float(run.rebuilt[-1]),
         "size_at_pct": {str(p): first_reaching(run.rebuilt, p / 100) for p in (50, 75, 90, 95)},
         "top": top,
     }
 
 
-def means_for(evaluations: list[Evaluation], layers: list[int], device: str) -> Tensor | None:
+def means_for(evaluations: list[Evaluation], blocks: list[Block], device: str) -> Tensor | None:
     replacements = {e.means for e in evaluations if isinstance(e, AblationEvaluation)}
     assert len(replacements) <= 1, f"one replacement per run, got {replacements}"
-    return pool_means(replacements.pop(), layers).to(device) if replacements else None
+    return pool_replacement(replacements.pop(), blocks).to(device) if replacements else None
 
 
 def main():
@@ -89,8 +87,8 @@ def main():
 
     train, train_labels = capture("train")
     val, val_labels = capture("val")
-    layers = cfg.site.pool_layers
-    W = w_down(model, adapter, layers)
+    blocks = train.blocks
+    W = writer_weights(model, adapter, blocks)
     del model
     gc.collect()
     torch.cuda.empty_cache()
@@ -101,24 +99,23 @@ def main():
     parts = neuron_parts(train.acts[train_labels], train.acts[~train_labels], W).to(cfg.device)
     pool = Pool(
         parts=parts,
-        W=flat_w(W).to(cfg.device),
-        train_acts=flat_acts(train.acts).to(cfg.device),
-        val_acts=flat_acts(val.acts).to(cfg.device),
-        means=means_for(cfg.evaluations, layers, cfg.device),
+        W=W.to(cfg.device),
+        train_acts=train.acts.to(cfg.device),
+        val_acts=val.acts.to(cfg.device),
+        means=means_for(cfg.evaluations, blocks, cfg.device),
     )
     del W
-    d_mlp = train.acts.shape[-1]
     pool_write = parts.double().sum(1).cpu()
     data = dict(direction=direction, train=(train_vectors, train_labels), val=(val_vectors, val_labels))
 
-    points, greedy, orders, tensors = [], {}, {}, {"direction": direction.float().contiguous()}
+    points, greedy, orders, tensors = [], {}, {}, {"direction": direction.float().contiguous()} | blocks_tensors(blocks)
     for spec in cfg.orders:
         ordering = neuron_order(spec, parts, direction)
         orders[ordering.name] = ordering.order
         print(f"[{ordering.name}] {len(ordering.order)} neurons | {time.time() - t0:.0f}s", flush=True)
         tensors[f"{ordering.name}/order"] = ordering.order.contiguous()
         if ordering.greedy is not None:
-            greedy[ordering.name] = greedy_summary(ordering, parts, direction, layers, d_mlp)
+            greedy[ordering.name] = greedy_summary(ordering, parts, direction, blocks)
             tensors[f"{ordering.name}/rebuilt"] = ordering.greedy.rebuilt.contiguous()
         sizes = curve_sizes(cfg.sizes, len(ordering.order))
         for p in curve(ordering.name, pool, ordering.order, sizes, cfg.evaluations, **data):
@@ -134,8 +131,8 @@ def main():
     if cfg.band_subsets is not None:
         spec = cfg.band_subsets
         assert "random_seed0" in orders, "band subsets start from the random_seed0 order"
-        low, high = pool_poles(spec.thresholds, spec.low, spec.high, layers)
-        rates = tail_rates(flat_acts(train.acts), low, high)
+        low, high = pool_poles(spec.thresholds, spec.low, spec.high, blocks)
+        rates = tail_rates(train.acts, low, high)
         assert "greedy" in orders, "band subsets rank neurons by the greedy order"
         ranks = neuron_ranks(parts, direction, orders["greedy"])
         first = orders["random_seed0"][: spec.set_size]
@@ -151,7 +148,7 @@ def main():
         "target": cfg.target,
         "n_train": len(train_labels),
         "n_val": len(val_labels),
-        "pool": {"layers": layers, "d_mlp": d_mlp, "neurons": parts.shape[1]},
+        "pool": {"blocks": [b._asdict() for b in blocks], "units": parts.shape[1]},
         "direction_norm": float(direction.norm()),
         "pool_write": {
             "cosine_with_direction": float(F.cosine_similarity(pool_write, direction, dim=0)),

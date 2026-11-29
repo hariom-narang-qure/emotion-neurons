@@ -416,6 +416,7 @@ class Replacement(Section):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     mlp: Path = Field(description="poles.py output of the MLP neurons")
+    attn: Path | None = Field(None, description="poles.py output of the attention writers, for a pool that has them")
     value: str = Field("mean", description="the stored tensor: `mean` (band mean by default) or a quantile such as `p50`")
 
 
@@ -445,16 +446,16 @@ class RefusalAblationRunConfig(RunConfig):
 
 
 class RefusalSetAblationRunConfig(RunConfig):
-    """The refusal direction and the model's refusal rate with the first k neurons of an order mean-ablated
+    """The refusal direction and the model's refusal rate with the first k units of an order ablated
     (`ablation.SetAblation`, scripts/refusal_set_ablation.py)."""
 
     data: InstructionsData
     target: str = "harmful"
     layer: int = Field(18, description="the direction is read at this layer's input; the orders cover layers 0 to layer - 1")
     position: int = Field(-1, description="post-instruction position, counted from the end")
-    orders: Path = Field(description="direction_sets.py output with `<name>/order` (layer * d_mlp + neuron) per order")
+    orders: Path = Field(description="direction_sets.py output with `<name>/order` (flat unit index, `pool`) per order")
     order_names: list[str] = ["greedy", "random_seed0"]
-    means: ReplacementConfig = Field(description="the values that replace each ablated neuron")
+    means: ReplacementConfig = Field(description="the values that replace each ablated unit; `attn` for a pool with attention")
     sizes: list[int] = [10, 76, 300, 1000, 3550, 10_000]
     batch_size: int = 16
     refusal_check: RefusalCheckConfig = RefusalCheckConfig()
@@ -488,12 +489,14 @@ NeuronOrder = Annotated[GreedyOrder | RandomOrder, Field(discriminator="kind")]
 class ResidPreSite(Section):
     """The residual stream at the input of `layer`.
 
-    - The pool is every neuron of the MLPs of layers 0 to layer - 1.
-    - Attention and the embedding write the rest of the direction.
+    - The pool is every unit of `writers` in layers 0 to layer - 1: MLP neurons, attention writers, or both.
+    - With both, one order ranks MLP neurons and attention writers together.
+    - The writers left out of the pool and the embedding write the rest of the direction.
     """
 
     kind: Literal["resid_pre"] = "resid_pre"
     layer: int
+    writers: list[Writer] = [MlpWriter()]
 
     @property
     def pool_layers(self) -> list[int]:
@@ -509,6 +512,10 @@ class MlpOutSite(Section):
 
     kind: Literal["mlp_out"] = "mlp_out"
     layer: int
+
+    @property
+    def writers(self) -> list[Writer]:
+        return [MlpWriter()]
 
     @property
     def pool_layers(self) -> list[int]:
@@ -578,7 +585,7 @@ class BandSubsets(Section):
 
 
 class DirectionSetRunConfig(RunConfig):
-    """The sparsest set of MLP neurons behind a direction, and how it classifies without them (`direction_sets`)."""
+    """The sparsest set of writer units behind a direction, and how it classifies without them (`direction_sets`)."""
 
     data: InstructionsData
     target: str = "harmful"

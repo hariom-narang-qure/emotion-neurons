@@ -33,6 +33,7 @@ from .capture.batch import padded, position_mask
 from .config import AllPositions, MlpWriter, PositionsConfig, SkipFirst, Writer
 from .models import ModelAdapter, writer_projection
 from .models.qwen3 import hooks
+from .pool import Block, offsets, split_by_block, writer_of
 
 Neurons = Float[Tensor, "batch seq neuron"]
 NeuronMask = Bool[Tensor, "batch seq neuron"]
@@ -143,17 +144,16 @@ class MeanAblation:
 
 
 class SetAblation:
-    """Chosen neurons of chosen layers set to fixed values at every position, prompt and generated tokens alike."""
+    """Chosen units of chosen pool blocks set to fixed values at every position, prompt and generated tokens alike."""
 
-    def __init__(self, neurons: dict[int, Int[Tensor, " k"]], values: dict[int, Float[Tensor, " k"]], d_mlp: int):
-        self.neurons = neurons
+    def __init__(self, units: dict[Block, Int[Tensor, " k"]], values: dict[Block, Float[Tensor, " k"]]):
+        self.units = units
         self.values = values
-        self.d_mlp = d_mlp
-        self.layers = sorted(neurons)
+        self.layers = sorted({block.layer for block in units})
         self.tokens: Bool[Tensor, "batch seq"] | None = None
 
-    def replace(self, layer: int):
-        idx, value = self.neurons[layer], self.values[layer]
+    def replace(self, block: Block):
+        idx, value = self.units[block], self.values[block]
 
         def hook(_module, args):
             a = args[0].clone()
@@ -163,23 +163,26 @@ class SetAblation:
         return hook
 
     def ablated_fraction(self) -> dict[int, float]:
-        return {layer: len(self.neurons[layer]) / self.d_mlp for layer in self.layers}
+        """Per layer: the chosen units over the units of that layer's blocks that have any chosen."""
+        blocks = {layer: [b for b in self.units if b.layer == layer] for layer in self.layers}
+        return {layer: sum(len(self.units[b]) for b in bs) / sum(b.width for b in bs) for layer, bs in blocks.items()}
 
     @contextmanager
     def applied(self, model: PreTrainedModel, adapter: ModelAdapter) -> Iterator[None]:
-        handles = [adapter.mlp(model, layer).down_proj.register_forward_pre_hook(self.replace(layer)) for layer in self.layers]
+        handles = [
+            writer_projection(adapter, model, writer_of(b.writer), b.layer).register_forward_pre_hook(self.replace(b))
+            for b in self.units
+        ]
         with hooks(handles):
             yield
 
 
-def set_ablation(
-    flat: Int[Tensor, " k"], replacement: Float[Tensor, "layer neuron"], replacement_layers: list[int], d_mlp: int
-) -> SetAblation:
-    """A `SetAblation` of neurons given as layer * d_mlp + neuron, each set to its row of `replacement`."""
-    layers, neurons = flat // d_mlp, flat % d_mlp
-    chosen = {int(layer): neurons[layers == layer] for layer in layers.unique()}
-    values = {layer: replacement[replacement_layers.index(layer)][idx] for layer, idx in chosen.items()}
-    return SetAblation(chosen, values, d_mlp)
+def set_ablation(flat: Int[Tensor, " k"], blocks: list[Block], replacement: Float[Tensor, " unit"]) -> SetAblation:
+    """A `SetAblation` of pool units given by flat index (`pool`), each set to its entry of `replacement`."""
+    starts = dict(zip(blocks, offsets(blocks)))
+    chosen = split_by_block(flat, blocks)
+    values = {block: replacement[idx + starts[block]] for block, idx in chosen.items()}
+    return SetAblation(chosen, values)
 
 
 class ReadBatch(NamedTuple):

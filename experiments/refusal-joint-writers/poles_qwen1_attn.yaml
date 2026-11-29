@@ -1,0 +1,15 @@
+# Poles of every attention writer (o_proj input) in layers 0-17 of Qwen-1 7B Chat over 210k tokens of general text,
+# every position included: p3, the median p50, p97, and the p3/p97 band mean. The median replaces ablated writers.
+#   python scripts/poles.py --config experiments/refusal-joint-writers/poles_qwen1_attn.yaml   # GPU, L4
+run_id: poles_qwen1_attn
+results_dir: experiments/refusal-joint-writers
+model:
+  family: qwen1
+  name: Qwen/Qwen-7B-Chat
+  revision: 93a65d34827a3cc269b727e67004743b723e2f83
+writer: {kind: attn}
+layers: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+poles:
+  quantiles: [0.03, 0.50, 0.97]
+  mean: {kind: band, low: 0.03, high: 0.97}
+  skip_first: 0

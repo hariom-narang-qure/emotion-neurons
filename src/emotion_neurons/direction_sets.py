@@ -1,13 +1,14 @@
-"""The sparsest set of MLP neurons behind a direction at one site, and how well the direction classifies prompts
+"""The sparsest set of writer units behind a direction at one site, and how well the direction classifies prompts
 once their parts are removed from it.
 
 - Sites (`config.DirectionSite`), a union on `kind`, each at one post-instruction position:
-  - resid_pre of a layer: the pool is every neuron of the earlier MLPs; attention and the embedding write the rest;
+  - resid_pre of a layer: the pool is every unit of the site's writers in the earlier layers (`pool`):
+    MLP neurons, attention writers, or both ranked together; the rest of the model writes the remainder;
   - mlp_out of a layer: its down_proj output; the pool is that MLP's neurons, and their parts sum to all of r.
 - Direction r: the target category's mean minus the other category's at the site, over the train prompts.
-- A neuron's part of r is `u_n = Δā_n w_n`.
+- A unit's part of r is `u_n = Δā_n w_n`.
   - Δā_n: its mean activation at the site's position, target minus other, over the train prompts.
-  - w_n: its column of W_down.
+  - w_n: its column of W_down (MLP neuron) or W_O (attention writer).
   - Only the direct write at the site's position counts, not paths through attention or later MLPs.
 - An ablation sets a neuron to one value for both categories, whatever the value (band mean, all-token mean, median).
   - So it removes exactly `u_n` from r.
@@ -31,7 +32,7 @@ from typing import NamedTuple
 
 import torch
 import torch.nn.functional as F
-from einops import einsum, rearrange
+from einops import einsum
 from jaxtyping import Bool, Float, Int
 from pydantic import BaseModel
 from safetensors.torch import load_file
@@ -51,12 +52,12 @@ from .config import (
     ProbeEvaluation,
     RandomDirections,
     RandomOrder,
-    Replacement,
     ResidPreSite,
 )
 from .datasets import Rendered
-from .models import ModelAdapter, read_resid_pre
+from .models import ModelAdapter, read_resid_pre, writer_projection
 from .models.qwen3 import hooks, store_input
+from .pool import Block, WriterKind, writer_of
 from .sparse import GreedyRun, greedy_set
 
 Vector = Float[Tensor, " d_model"]
@@ -68,7 +69,8 @@ Prompts = Float[Tensor, "prompt d_model"]
 
 class SiteCapture(NamedTuple):
     resid: Prompts
-    acts: Float[Tensor, "prompt layer neuron"]
+    acts: Float[Tensor, "prompt unit"]
+    blocks: list[Block]
 
 
 class Ordering(NamedTuple):
@@ -78,7 +80,7 @@ class Ordering(NamedTuple):
 
 
 class Pool(NamedTuple):
-    """The pool's tensors on one device, neurons flattened as layer * d_mlp + neuron."""
+    """The pool's tensors on one device, units flattened by block (`pool`)."""
 
     parts: Parts
     W: Float[Tensor, "d_model neuron"]
@@ -119,10 +121,13 @@ def capture_site(
     pad_id: int,
     batch_size: int,
 ) -> SiteCapture:
-    """resid_pre of the site's stop layer and the down_proj inputs of its pool layers, at each prompt's `position`."""
-    store: dict[int, Tensor] = {}
-    layers = site.pool_layers
-    handles = [adapter.mlp(model, i).down_proj.register_forward_pre_hook(store_input(store, i)) for i in layers]
+    """resid_pre of the site's stop layer and the writer inputs of its pool, at each prompt's `position`."""
+    store: dict[tuple[WriterKind, int], Tensor] = {}
+    keys = [(writer.kind, layer) for layer in site.pool_layers for writer in site.writers]
+    handles = [
+        writer_projection(adapter, model, writer_of(kind), layer).register_forward_pre_hook(store_input(store, (kind, layer)))
+        for kind, layer in keys
+    ]
     resid, acts = [], []
     with hooks(handles):
         for start in range(0, len(rendered), batch_size):
@@ -132,31 +137,32 @@ def capture_site(
             for j, r in enumerate(chunk):
                 p = r.positions[position]
                 resid.append(x[j, p].double().cpu())
-                acts.append(torch.stack([store[i][j, p] for i in layers]).float().cpu())
-    return SiteCapture(resid=torch.stack(resid), acts=torch.stack(acts))
+                acts.append(torch.cat([store[key][j, p] for key in keys]).float().cpu())
+    blocks = [Block(kind, layer, store[(kind, layer)].shape[-1]) for kind, layer in keys]
+    return SiteCapture(resid=torch.stack(resid), acts=torch.stack(acts), blocks=blocks)
 
 
-def w_down(model: PreTrainedModel, adapter: ModelAdapter, layers: list[int]) -> Float[Tensor, "layer d_model neuron"]:
-    return torch.stack([adapter.mlp(model, i).down_proj.weight.float().cpu() for i in layers])
+def writer_weights(model: PreTrainedModel, adapter: ModelAdapter, blocks: list[Block]) -> Float[Tensor, "d_model unit"]:
+    """The projection columns of every unit of the pool: W_down for MLP neurons, W_O for attention writers."""
+    projections = [writer_projection(adapter, model, writer_of(b.writer), b.layer) for b in blocks]
+    return torch.cat([p.weight.float().cpu() for p in projections], dim=1)
 
 
-def site_vectors(site: DirectionSite, capture: SiteCapture, W: Float[Tensor, "layer d_model neuron"]) -> Prompts:
+def site_vectors(site: DirectionSite, capture: SiteCapture, W: Float[Tensor, "d_model unit"]) -> Prompts:
     """Each prompt's vector at the site, in fp64."""
     match site:
         case ResidPreSite():
             return capture.resid
         case MlpOutSite():
-            return einsum(W[0].double(), capture.acts[:, 0].double(), "d_model neuron, prompt neuron -> prompt d_model")
+            return einsum(W.double(), capture.acts.double(), "d_model unit, prompt unit -> prompt d_model")
 
 
 def neuron_parts(
-    target_acts: Float[Tensor, "prompt layer neuron"],
-    other_acts: Float[Tensor, "prompt layer neuron"],
-    W: Float[Tensor, "layer d_model neuron"],
+    target_acts: Float[Tensor, "prompt unit"], other_acts: Float[Tensor, "prompt unit"], W: Float[Tensor, "d_model unit"]
 ) -> Parts:
-    """`u_n = Δā_n w_n` for every neuron in fp64, flattened as layer * d_mlp + neuron."""
+    """`u_n = Δā_n w_n` for every unit in fp64."""
     shift = target_acts.double().mean(0) - other_acts.double().mean(0)
-    return rearrange(W.double() * shift[:, None, :], "layer d_model neuron -> d_model (layer neuron)")
+    return W.double() * shift[None, :]
 
 
 def neuron_order(spec: NeuronOrder, parts: Parts, direction: Vector) -> Ordering:
@@ -192,21 +198,6 @@ def accuracy(scores: Scores, is_target: Labels, threshold: float) -> float:
 def rebuilt_share(direction: Vector, removed: Vector) -> float:
     missing = direction - removed
     return 1 - float(missing @ missing) / float(direction @ direction)
-
-
-def flat_acts(acts: Float[Tensor, "prompt layer neuron"]) -> Float[Tensor, "prompt neuron"]:
-    return rearrange(acts, "prompt layer neuron -> prompt (layer neuron)")
-
-
-def flat_w(W: Float[Tensor, "layer d_model neuron"]) -> Float[Tensor, "d_model neuron"]:
-    return rearrange(W, "layer d_model neuron -> d_model (layer neuron)")
-
-
-def pool_means(replacement: Replacement, layers: list[int]) -> Float[Tensor, " neuron"]:
-    """The replacement value of each pool neuron from a poles.py thresholds file, flattened like the pool."""
-    t = load_file(str(replacement.mlp))
-    rows = [t["layers"].tolist().index(layer) for layer in layers]
-    return t[replacement.value][rows].flatten()
 
 
 def accumulated(pool: Pool, order: Int[Tensor, " neuron"], sizes: list[int], chunk: int = 4096) -> Iterator[Accumulated]:
@@ -307,10 +298,11 @@ def random_baseline(spec: RandomDirections, train: tuple[Prompts, Labels], val: 
     )
 
 
-def pool_poles(path: Path, low: str, high: str, layers: list[int]) -> tuple[Float[Tensor, " neuron"], Float[Tensor, " neuron"]]:
-    """The low and high pole of each pool layer from a poles.py thresholds file, flattened like the pool."""
+def pool_poles(path: Path, low: str, high: str, blocks: list[Block]) -> tuple[Float[Tensor, " neuron"], Float[Tensor, " neuron"]]:
+    """The low and high pole of each pool unit from one poles.py thresholds file, flattened like the pool."""
+    assert all(b.writer == "mlp" for b in blocks), "band subsets read one MLP poles file; the pool has other writers"
     t = load_file(str(path))
-    rows = [t["layers"].tolist().index(layer) for layer in layers]
+    rows = [t["layers"].tolist().index(b.layer) for b in blocks]
     return t[low][rows].flatten(), t[high][rows].flatten()
 
 
@@ -413,7 +405,3 @@ def band_subsets(
     n = pool.parts.shape[1]
     sets = [first_set] + [torch.randperm(n, generator=g)[: spec.set_size] for _ in range(spec.sets - 1)]
     return [band_subset(spec, s, rates, ranks, pool, direction, train, val, g) for s in sets]
-
-
-def unit_name(index: int, layers: list[int], d_mlp: int) -> dict[str, int]:
-    return {"layer": layers[index // d_mlp], "neuron": index % d_mlp}

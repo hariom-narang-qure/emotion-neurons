@@ -1,4 +1,4 @@
-"""The refusal direction and the model's own refusal rate with the first k neurons of each order ablated. GPU.
+"""The refusal direction and the model's own refusal rate with the first k units of each order ablated. GPU.
 
     python scripts/refusal_set_ablation.py --config experiments/refusal-set-ablation/refusal_set_ablation.yaml
 
@@ -12,6 +12,7 @@
 import json
 import sys
 import time
+from pathlib import Path
 
 import torch
 from safetensors.torch import load_file
@@ -20,9 +21,16 @@ from emotion_neurons.ablation import set_ablation
 from emotion_neurons.config import RefusalSetAblationRunConfig, load_run_config
 from emotion_neurons.datasets import example_set
 from emotion_neurons.models import adapter_for
+from emotion_neurons.pool import Block, pool_replacement, stored_blocks
 from emotion_neurons.refusal_ablation import Condition, condition_result, run_condition, site_vectors
 
 torch.set_grad_enabled(False)
+
+
+def mlp_blocks(mlp_poles: Path, layer: int) -> list[Block]:
+    """The pool of an orders file saved before block layouts: every MLP neuron of layers 0 to layer - 1."""
+    d_mlp = load_file(str(mlp_poles))["mean"].shape[1]
+    return [Block("mlp", i, d_mlp) for i in range(layer)]
 
 
 def main():
@@ -43,10 +51,8 @@ def main():
     phrases = cfg.refusal_check.refusal_phrases
     run = dict(train=train, val=val, layer=cfg.layer, position=cfg.position, batch_size=cfg.batch_size, g=cfg.refusal_check)
     orders = load_file(str(cfg.orders))
-    poles = load_file(str(cfg.means.mlp))
-    values = poles[cfg.means.value]
-    value_layers = poles["layers"].tolist()
-    d_mlp = values.shape[1]
+    blocks = stored_blocks(orders) or mlp_blocks(cfg.means.mlp, cfg.layer)
+    replacement = pool_replacement(cfg.means, blocks)
 
     acts, intact_replies, _ = run_condition(model, tokenizer, adapter, ablation=None, **run)
     intact_vectors = site_vectors(acts, cfg.target)
@@ -59,7 +65,7 @@ def main():
         order = orders[f"{name}/order"]
         for size in cfg.sizes:
             assert size <= len(order), f"{name} has {len(order)} neurons, {size} wanted"
-            ablation = set_ablation(order[:size], values, value_layers, d_mlp)
+            ablation = set_ablation(order[:size], blocks, replacement)
             condition = Condition(name=f"{name}/k{size}", kind=name, layers=ablation.layers)
             condition_acts, condition_replies, fraction = run_condition(model, tokenizer, adapter, ablation=ablation, **run)
             result = condition_result(

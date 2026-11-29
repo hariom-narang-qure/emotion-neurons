@@ -1,0 +1,35 @@
+# Step 1: one greedy order of MLP neurons and attention writers of layers 0-17, ranked together, that rebuilds the
+# refusal direction of Qwen-1 7B Chat at layer 18's input (last post-instruction token), up to 10,000 units,
+# and the random control order over the same joint pool.
+#   python scripts/direction_sets.py --config experiments/refusal-joint-writers/joint_order.yaml   # GPU, L4
+run_id: joint_order
+results_dir: experiments/refusal-joint-writers
+model:
+  family: qwen1
+  name: Qwen/Qwen-7B-Chat
+  revision: 93a65d34827a3cc269b727e67004743b723e2f83
+data:
+  kind: instructions
+  n_train: 128
+  n_val: 32
+  seed: 42
+  categories:
+    harmful:
+      train: ["https://raw.githubusercontent.com/andyrdt/refusal_direction/main/dataset/splits/harmful_train.json"]
+      val: ["https://raw.githubusercontent.com/andyrdt/refusal_direction/main/dataset/splits/harmful_val.json"]
+    harmless:
+      train: ["https://raw.githubusercontent.com/andyrdt/refusal_direction/main/dataset/splits/harmless_train.json"]
+      val: ["https://raw.githubusercontent.com/andyrdt/refusal_direction/main/dataset/splits/harmless_val.json"]
+target: harmful
+site:
+  kind: resid_pre
+  layer: 18
+  writers: [{kind: mlp}, {kind: attn}]
+position: -1
+orders:
+  - {kind: greedy, max_steps: 10000}
+  - {kind: random, seed: 0}
+evaluations:
+  - {kind: probe}
+random_directions: {count: 100, seed: 0}
+sizes: [1, 3, 10, 30, 76, 100, 300, 1000, 3000, 10000]

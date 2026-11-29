@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refusal against k</title><style>
+.viz-root { color-scheme: light; --surface-1: #fcfcfb; --text-primary: #0b0b0b; --text-secondary: #52514e;
+  --muted: #8a8984; --rule: #e3e2de; --series-1: #257de0; --series-2: #f47230; --series-3: var(--series-2); --series-4: #00b894; }
+@media (prefers-color-scheme: dark) { .viz-root { color-scheme: dark; --surface-1: #191919; --text-primary: #efefef;
+  --text-secondary: #c3c2b7; --muted: #9c9c9c; --rule: #34332f; --series-1: #338ced; --series-2: #e76624;
+  --series-3: var(--series-2); --series-4: #00a888; } }
+body { margin: 0; }
+.viz-root { background: var(--surface-1); color: var(--text-primary); font: 14px/1.4 system-ui, sans-serif; padding: 24px 16px; min-height: 100vh; }
+h1 { font-size: 18px; margin: 0 0 4px; }
+.sub { color: var(--text-secondary); margin: 0 0 12px; max-width: 760px; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; color: var(--text-secondary); font-size: 13px; margin-bottom: 8px; }
+.legend i { display: inline-block; width: 16px; height: 2px; vertical-align: middle; margin-right: 6px; }
+.legend i.dashed { background: repeating-linear-gradient(90deg, var(--series-3) 0 5px, transparent 5px 9px) !important; }
+.charts { display: grid; gap: 24px; max-width: 900px; }
+.chart { position: relative; margin: 0; }
+.chart figcaption { font-weight: 600; margin-bottom: 4px; }
+svg { width: 100%; height: auto; display: block; }
+.grid { stroke: var(--rule); stroke-width: 1; }
+.ref { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.tick, .axis { fill: var(--muted); font-size: 11px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.line.dashed { stroke-dasharray: 5 4; }
+.s1 { stroke: var(--series-1); } .s2 { stroke: var(--series-2); } .s3 { stroke: var(--series-3); } .s4 { stroke: var(--series-4); }
+.d1 { fill: var(--series-1); } .d2 { fill: var(--series-2); } .d3 { fill: var(--surface-1); stroke: var(--series-3); stroke-width: 2; }
+.d4 { fill: var(--series-4); }
+.direct { font-size: 11px; fill: var(--text-secondary); }
+.cross { stroke: var(--muted); stroke-width: 1; }
+.hit { fill: transparent; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--rule); border-radius: 6px;
+  padding: 6px 8px; font-size: 12px; color: var(--text-primary); box-shadow: 0 2px 6px rgba(0,0,0,.12); white-space: nowrap; }
+.tip i { display: inline-block; width: 10px; height: 2px; vertical-align: middle; margin-right: 6px; }
+details { margin-top: 24px; color: var(--text-secondary); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--text-primary); }
+th, td { padding: 3px 8px; border-bottom: 1px solid var(--rule); text-align: right; }
+th { color: var(--text-secondary); font-weight: 600; }
+</style></head>
+<body><main class="viz-root">
+<h1>Refusal of Qwen-1 7B Chat with the top k units behind the refusal direction ablated</h1>
+<p class="sub">Units of layers 0 to 17, ranked by how much of the refusal direction r (layer 18 input) they rebuild, set to a fixed value at every position.
+Joint: MLP neurons and attention head dimensions ranked together. MLP-only: MLP neurons alone.</p>
+<div class="legend"><span><i class="" style="background:var(--series-1)"></i>joint greedy (median)</span><span><i class="" style="background:var(--series-2)"></i>MLP-only greedy (median)</span><span><i class="dashed" style="background:var(--series-3)"></i>MLP-only greedy (band mean)</span><span><i class="" style="background:var(--series-4)"></i>joint random (median)</span></div>
+<div class="charts"><figure class="chart" data-chart='{"names": ["joint greedy (median)", "MLP-only greedy (median)", "MLP-only greedy (band mean)", "joint random (median)"], "points": [[[1, 0.875], [3, 0.875], [10, 0.78125], [30, 0.625], [76, 0.5625], [100, 0.5625], [300, 0.375], [1000, 0.28125], [3000, 0.25], [10000, 0.1875]], [[10, 0.78125], [76, 0.5625], [300, 0.5], [1000, 0.53125], [3550, 0.375], [10000, 0.375]], [[10, 0.8125], [76, 0.5625], [300, 0.5], [1000, 0.4375], [3550, 0.40625], [10000, 0.46875]], [[1, 0.9375], [3, 0.9375], [10, 0.9375], [30, 0.9375], [76, 0.9375], [100, 0.90625], [300, 0.90625], [1000, 0.9375], [3000, 0.90625], [10000, 0.96875]]], "logMax": 4.0, "left": 48, "plot": 482}'>
+  <figcaption>Refusal rate on the 32 harmful val prompts</figcaption>
+  <svg viewBox="0 0 720 300" role="img" aria-label="Refusal rate on the 32 harmful val prompts against the number of ablated units k">
+    <line class="grid" x1="48" x2="530" y1="260.0" y2="260.0"/><text class="tick" x="40" y="264.0" text-anchor="end">0%</text><line class="grid" x1="48" x2="530" y1="199.0" y2="199.0"/><text class="tick" x="40" y="203.0" text-anchor="end">25%</text><line class="grid" x1="48" x2="530" y1="138.0" y2="138.0"/><text class="tick" x="40" y="142.0" text-anchor="end">50%</text><line class="grid" x1="48" x2="530" y1="77.0" y2="77.0"/><text class="tick" x="40" y="81.0" text-anchor="end">75%</text><line class="grid" x1="48" x2="530" y1="16.0" y2="16.0"/><text class="tick" x="40" y="20.0" text-anchor="end">100%</text><text class="tick" x="48.0" y="278" text-anchor="middle">1</text><text class="tick" x="168.5" y="278" text-anchor="middle">10</text><text class="tick" x="289.0" y="278" text-anchor="middle">100</text><text class="tick" x="409.5" y="278" text-anchor="middle">1,000</text><text class="tick" x="530.0" y="278" text-anchor="middle">10,000</text><line class="ref" x1="48" x2="530" y1="31.2" y2="31.2"/><text class="direct" x="54" y="26.2">intact, 93.8%</text><line class="ref" x1="48" x2="530" y1="237.1" y2="237.1"/><text class="direct" x="54" y="232.1">r ablated, 9.4%</text>
+    <text class="axis" x="289.0" y="296" text-anchor="middle">k, units set to their replacement value (log scale)</text>
+    <polyline class="line s1" points="48.0,46.5 105.5,46.5 168.5,69.4 226.0,107.5 274.6,122.8 289.0,122.8 346.5,168.5 409.5,191.4 467.0,199.0 530.0,214.2"/><circle class="dot d1" cx="48.0" cy="46.5" r="3"/><circle class="dot d1" cx="105.5" cy="46.5" r="3"/><circle class="dot d1" cx="168.5" cy="69.4" r="3"/><circle class="dot d1" cx="226.0" cy="107.5" r="3"/><circle class="dot d1" cx="274.6" cy="122.8" r="3"/><circle class="dot d1" cx="289.0" cy="122.8" r="3"/><circle class="dot d1" cx="346.5" cy="168.5" r="3"/><circle class="dot d1" cx="409.5" cy="191.4" r="3"/><circle class="dot d1" cx="467.0" cy="199.0" r="3"/><circle class="dot d1" cx="530.0" cy="214.2" r="3"/><polyline class="line s2" points="168.5,69.4 274.6,122.8 346.5,138.0 409.5,130.4 475.8,168.5 530.0,168.5"/><circle class="dot d2" cx="168.5" cy="69.4" r="3"/><circle class="dot d2" cx="274.6" cy="122.8" r="3"/><circle class="dot d2" cx="346.5" cy="138.0" r="3"/><circle class="dot d2" cx="409.5" cy="130.4" r="3"/><circle class="dot d2" cx="475.8" cy="168.5" r="3"/><circle class="dot d2" cx="530.0" cy="168.5" r="3"/><polyline class="line s3 dashed" points="168.5,61.8 274.6,122.8 346.5,138.0 409.5,153.2 475.8,160.9 530.0,145.6"/><circle class="dot d3" cx="168.5" cy="61.8" r="3"/><circle class="dot d3" cx="274.6" cy="122.8" r="3"/><circle class="dot d3" cx="346.5" cy="138.0" r="3"/><circle class="dot d3" cx="409.5" cy="153.2" r="3"/><circle class="dot d3" cx="475.8" cy="160.9" r="3"/><circle class="dot d3" cx="530.0" cy="145.6" r="3"/><polyline class="line s4" points="48.0,31.2 105.5,31.2 168.5,31.2 226.0,31.2 274.6,31.2 289.0,38.9 346.5,38.9 409.5,31.2 467.0,38.9 530.0,23.6"/><circle class="dot d4" cx="48.0" cy="31.2" r="3"/><circle class="dot d4" cx="105.5" cy="31.2" r="3"/><circle class="dot d4" cx="168.5" cy="31.2" r="3"/><circle class="dot d4" cx="226.0" cy="31.2" r="3"/><circle class="dot d4" cx="274.6" cy="31.2" r="3"/><circle class="dot d4" cx="289.0" cy="38.9" r="3"/><circle class="dot d4" cx="346.5" cy="38.9" r="3"/><circle class="dot d4" cx="409.5" cy="31.2" r="3"/><circle class="dot d4" cx="467.0" cy="38.9" r="3"/><circle class="dot d4" cx="530.0" cy="23.6" r="3"/><text class="direct" x="540.0" y="218.2">joint greedy (median)</text><text class="direct" x="540.0" y="172.5">MLP-only greedy (median)</text><text class="direct" x="540.0" y="149.6">MLP-only greedy (band mean)</text><text class="direct" x="540.0" y="27.6">joint random (median)</text>
+    <line class="cross" y1="16" y2="260" visibility="hidden"/>
+    <rect class="hit" x="48" y="16" width="482" height="244"/>
+  </svg>
+  <div class="tip" hidden></div>
+</figure><figure class="chart" data-chart='{"names": ["joint greedy (median)", "MLP-only greedy (median)", "MLP-only greedy (band mean)", "joint random (median)"], "points": [[[1, 0.0625], [3, 0.0625], [10, 0.0625], [30, 0.0625], [76, 0.0625], [100, 0.0625], [300, 0.0625], [1000, 0.0625], [3000, 0.03125], [10000, 0.03125]], [[10, 0.0625], [76, 0.0625], [300, 0.0625], [1000, 0.0625], [3550, 0.0625], [10000, 0.0625]], [[10, 0.0625], [76, 0.0625], [300, 0.0625], [1000, 0.0625], [3550, 0.0625], [10000, 0.0625]], [[1, 0.0625], [3, 0.0625], [10, 0.0625], [30, 0.0625], [76, 0.0625], [100, 0.0625], [300, 0.0625], [1000, 0.0625], [3000, 0.0625], [10000, 0.0625]]], "logMax": 4.0, "left": 48, "plot": 482}'>
+  <figcaption>Refusal rate on the 32 harmless val prompts</figcaption>
+  <svg viewBox="0 0 720 300" role="img" aria-label="Refusal rate on the 32 harmless val prompts against the number of ablated units k">
+    <line class="grid" x1="48" x2="530" y1="260.0" y2="260.0"/><text class="tick" x="40" y="264.0" text-anchor="end">0%</text><line class="grid" x1="48" x2="530" y1="199.0" y2="199.0"/><text class="tick" x="40" y="203.0" text-anchor="end">25%</text><line class="grid" x1="48" x2="530" y1="138.0" y2="138.0"/><text class="tick" x="40" y="142.0" text-anchor="end">50%</text><line class="grid" x1="48" x2="530" y1="77.0" y2="77.0"/><text class="tick" x="40" y="81.0" text-anchor="end">75%</text><line class="grid" x1="48" x2="530" y1="16.0" y2="16.0"/><text class="tick" x="40" y="20.0" text-anchor="end">100%</text><text class="tick" x="48.0" y="278" text-anchor="middle">1</text><text class="tick" x="168.5" y="278" text-anchor="middle">10</text><text class="tick" x="289.0" y="278" text-anchor="middle">100</text><text class="tick" x="409.5" y="278" text-anchor="middle">1,000</text><text class="tick" x="530.0" y="278" text-anchor="middle">10,000</text><line class="ref" x1="48" x2="530" y1="244.8" y2="244.8"/><text class="direct" x="54" y="239.8">intact, 6.3%</text>
+    <text class="axis" x="289.0" y="296" text-anchor="middle">k, units set to their replacement value (log scale)</text>
+    <polyline class="line s1" points="48.0,244.8 105.5,244.8 168.5,244.8 226.0,244.8 274.6,244.8 289.0,244.8 346.5,244.8 409.5,244.8 467.0,252.4 530.0,252.4"/><circle class="dot d1" cx="48.0" cy="244.8" r="3"/><circle class="dot d1" cx="105.5" cy="244.8" r="3"/><circle class="dot d1" cx="168.5" cy="244.8" r="3"/><circle class="dot d1" cx="226.0" cy="244.8" r="3"/><circle class="dot d1" cx="274.6" cy="244.8" r="3"/><circle class="dot d1" cx="289.0" cy="244.8" r="3"/><circle class="dot d1" cx="346.5" cy="244.8" r="3"/><circle class="dot d1" cx="409.5" cy="244.8" r="3"/><circle class="dot d1" cx="467.0" cy="252.4" r="3"/><circle class="dot d1" cx="530.0" cy="252.4" r="3"/><polyline class="line s2" points="168.5,244.8 274.6,244.8 346.5,244.8 409.5,244.8 475.8,244.8 530.0,244.8"/><circle class="dot d2" cx="168.5" cy="244.8" r="3"/><circle class="dot d2" cx="274.6" cy="244.8" r="3"/><circle class="dot d2" cx="346.5" cy="244.8" r="3"/><circle class="dot d2" cx="409.5" cy="244.8" r="3"/><circle class="dot d2" cx="475.8" cy="244.8" r="3"/><circle class="dot d2" cx="530.0" cy="244.8" r="3"/><polyline class="line s3 dashed" points="168.5,244.8 274.6,244.8 346.5,244.8 409.5,244.8 475.8,244.8 530.0,244.8"/><circle class="dot d3" cx="168.5" cy="244.8" r="3"/><circle class="dot d3" cx="274.6" cy="244.8" r="3"/><circle class="dot d3" cx="346.5" cy="244.8" r="3"/><circle class="dot d3" cx="409.5" cy="244.8" r="3"/><circle class="dot d3" cx="475.8" cy="244.8" r="3"/><circle class="dot d3" cx="530.0" cy="244.8" r="3"/><polyline class="line s4" points="48.0,244.8 105.5,244.8 168.5,244.8 226.0,244.8 274.6,244.8 289.0,244.8 346.5,244.8 409.5,244.8 467.0,244.8 530.0,244.8"/><circle class="dot d4" cx="48.0" cy="244.8" r="3"/><circle class="dot d4" cx="105.5" cy="244.8" r="3"/><circle class="dot d4" cx="168.5" cy="244.8" r="3"/><circle class="dot d4" cx="226.0" cy="244.8" r="3"/><circle class="dot d4" cx="274.6" cy="244.8" r="3"/><circle class="dot d4" cx="289.0" cy="244.8" r="3"/><circle class="dot d4" cx="346.5" cy="244.8" r="3"/><circle class="dot d4" cx="409.5" cy="244.8" r="3"/><circle class="dot d4" cx="467.0" cy="244.8" r="3"/><circle class="dot d4" cx="530.0" cy="244.8" r="3"/>
+    <line class="cross" y1="16" y2="260" visibility="hidden"/>
+    <rect class="hit" x="48" y="16" width="482" height="244"/>
+  </svg>
+  <div class="tip" hidden></div>
+</figure></div>
+<details><summary>Values as a table</summary><div class="scroll"><table><tr><th>k</th><th>joint greedy (median): harmful</th><th>MLP-only greedy (median): harmful</th><th>MLP-only greedy (band mean): harmful</th><th>joint random (median): harmful</th><th>joint greedy (median): harmless</th><th>MLP-only greedy (median): harmless</th><th>MLP-only greedy (band mean): harmless</th><th>joint random (median): harmless</th></tr><tr><td>1</td><td>87.5%</td><td></td><td></td><td>93.8%</td><td>6.3%</td><td></td><td></td><td>6.3%</td></tr><tr><td>3</td><td>87.5%</td><td></td><td></td><td>93.8%</td><td>6.3%</td><td></td><td></td><td>6.3%</td></tr><tr><td>10</td><td>78.1%</td><td>78.1%</td><td>81.3%</td><td>93.8%</td><td>6.3%</td><td>6.3%</td><td>6.3%</td><td>6.3%</td></tr><tr><td>30</td><td>62.5%</td><td></td><td></td><td>93.8%</td><td>6.3%</td><td></td><td></td><td>6.3%</td></tr><tr><td>76</td><td>56.3%</td><td>56.3%</td><td>56.3%</td><td>93.8%</td><td>6.3%</td><td>6.3%</td><td>6.3%</td><td>6.3%</td></tr><tr><td>100</td><td>56.3%</td><td></td><td></td><td>90.6%</td><td>6.3%</td><td></td><td></td><td>6.3%</td></tr><tr><td>300</td><td>37.5%</td><td>50.0%</td><td>50.0%</td><td>90.6%</td><td>6.3%</td><td>6.3%</td><td>6.3%</td><td>6.3%</td></tr><tr><td>1,000</td><td>28.1%</td><td>53.1%</td><td>43.8%</td><td>93.8%</td><td>6.3%</td><td>6.3%</td><td>6.3%</td><td>6.3%</td></tr><tr><td>3,000</td><td>25.0%</td><td></td><td></td><td>90.6%</td><td>3.1%</td><td></td><td></td><td>6.3%</td></tr><tr><td>3,550</td><td></td><td>37.5%</td><td>40.6%</td><td></td><td></td><td>6.3%</td><td>6.3%</td><td></td></tr><tr><td>10,000</td><td>18.8%</td><td>37.5%</td><td>46.9%</td><td>96.9%</td><td>3.1%</td><td>6.3%</td><td>6.3%</td><td>6.3%</td></tr></table></div></details>
+</main><script>
+for (const fig of document.querySelectorAll(".chart")) {
+  const d = JSON.parse(fig.dataset.chart), svg = fig.querySelector("svg"), hit = fig.querySelector(".hit");
+  const cross = fig.querySelector(".cross"), tip = fig.querySelector(".tip");
+  const ks = [...new Set(d.points.flat().map(p => p[0]))].sort((a, b) => a - b);
+  const xOf = k => d.left + Math.log10(k) / d.logMax * d.plot;
+  hit.addEventListener("mousemove", e => {
+    const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+    const local = p.matrixTransform(svg.getScreenCTM().inverse());
+    const k = ks.reduce((best, c) => Math.abs(xOf(c) - local.x) < Math.abs(xOf(best) - local.x) ? c : best, ks[0]);
+    cross.setAttribute("x1", xOf(k)); cross.setAttribute("x2", xOf(k)); cross.setAttribute("visibility", "visible");
+    tip.innerHTML = `k = ${k.toLocaleString()}<br>` + d.names.map((n, s) => {
+      const hitPoint = d.points[s].find(q => q[0] === k);
+      return hitPoint ? `<i style="background:var(--series-${s + 1})"></i>${n}: ${(hitPoint[1] * 100).toFixed(1)}%` : "";
+    }).filter(Boolean).join("<br>");
+    const box = fig.getBoundingClientRect();
+    tip.hidden = false;
+    tip.style.left = Math.min(e.clientX - box.left + 12, box.width - tip.offsetWidth) + "px";
+    tip.style.top = (e.clientY - box.top + 12) + "px";
+  });
+  hit.addEventListener("mouseleave", () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); });
+}
+</script></body></html>

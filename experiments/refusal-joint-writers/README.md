@@ -34,6 +34,12 @@ python scripts/refusal_set_ablation.py --config experiments/refusal-joint-writer
 
 ## Results
 
+![Refusal rate against k](refusal_vs_k.png)
+
+- `python experiments/refusal-joint-writers/plot.py` writes `report.html` (hover for values) from the three sweeps' `results.json`.
+  - It needs `refusal-median/refusal_set_median/results.json`, which comes with the `refusal-median` results.
+- The PNG is a screenshot of `report.html`.
+
 ### The joint order (step 1)
 
 - r: norm 56.7. The joint pool's summed write rebuilds r almost exactly: rebuilt 0.99999, cosine 1.000.

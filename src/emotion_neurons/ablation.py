@@ -10,7 +10,8 @@
 - The hook replaces the input of each ablated layer's writer projection (`models.writer_projection`): `down_proj`
   for MLP neurons, `o_proj` for attention writers. The change reaches the residual stream through that projection.
 - Every layer's hook sees the activations that the ablations before it produce, as in the Goodfire paper.
-- Set ablation (`SetAblation`): chosen neurons are set to fixed values (e.g. their band means or medians) at every position.
+- Set ablation (`SetAblation`): chosen neurons are set to fixed values (e.g. their band means or medians), at every
+  position or only at the last prompt token.
 - Against the intact model, on the same tokens:
   - loss: next-token cross-entropy, summed over the read positions;
   - KL(intact || ablated) of the next-token distributions, summed over the read positions.
@@ -143,22 +144,57 @@ class MeanAblation:
             yield
 
 
-class SetAblation:
-    """Chosen units of chosen pool blocks set to fixed values at every position, prompt and generated tokens alike."""
+AblateAt = Literal["all", "last_prompt_token"]
 
-    def __init__(self, units: dict[Block, Int[Tensor, " k"]], values: dict[Block, Float[Tensor, " k"]]):
+
+def last_true_index(mask: Bool[Tensor, "batch seq"]) -> Int[Tensor, " batch"]:
+    """The last position of each row where `mask` is true. Works for left and right padding alike."""
+    positions = torch.arange(1, mask.shape[1] + 1, device=mask.device)
+    return (positions * mask).argmax(dim=1)
+
+
+class SetAblation:
+    """Chosen units of chosen pool blocks set to fixed values.
+
+    - `at="all"`: at every position, prompt and generated tokens alike.
+    - `at="last_prompt_token"`: only at the last token of each prompt (the post-instruction token the direction is
+      read at, position -1). The other prompt tokens and every generated token keep their own values.
+      - Capture pass (`refusal_ablation.site_activations`): rows are right-padded and `tokens` holds the attention
+        mask, so the last real token of each row comes from the mask.
+      - Generation (`directions.generate`): rows are left-padded and `tokens` is None, so on the prompt pass every
+        prompt ends in the last column.
+      - Later generation steps run on the KV cache with one new token each (sequence length 1). They are not ablated.
+    """
+
+    def __init__(self, units: dict[Block, Int[Tensor, " k"]], values: dict[Block, Float[Tensor, " k"]], at: AblateAt = "all"):
         self.units = units
         self.values = values
+        self.at = at
         self.layers = sorted({block.layer for block in units})
         self.tokens: Bool[Tensor, "batch seq"] | None = None
+
+    def ablated_positions(self, a: Float[Tensor, "batch seq unit"]) -> Bool[Tensor, "batch seq"]:
+        batch, seq = a.shape[:2]
+        if self.at == "all":
+            return torch.ones(batch, seq, dtype=torch.bool, device=a.device)
+        chosen = torch.zeros(batch, seq, dtype=torch.bool, device=a.device)
+        if seq == 1:
+            return chosen  # a cached generation step: a generated token
+        if self.tokens is not None and self.tokens.shape == (batch, seq):
+            last = last_true_index(self.tokens.to(a.device))
+        else:
+            last = torch.full((batch,), seq - 1, device=a.device)  # generation pads on the left
+        chosen[torch.arange(batch, device=a.device), last] = True
+        return chosen
 
     def replace(self, block: Block):
         idx, value = self.units[block], self.values[block]
 
         def hook(_module, args):
-            a = args[0].clone()
-            a[..., idx.to(a.device)] = value.to(a.device, a.dtype)
-            return (a,)
+            a = args[0]
+            replaced = a.clone()
+            replaced[..., idx.to(a.device)] = value.to(a.device, a.dtype)
+            return (torch.where(self.ablated_positions(a)[..., None], replaced, a),)
 
         return hook
 
@@ -177,12 +213,14 @@ class SetAblation:
             yield
 
 
-def set_ablation(flat: Int[Tensor, " k"], blocks: list[Block], replacement: Float[Tensor, " unit"]) -> SetAblation:
+def set_ablation(
+    flat: Int[Tensor, " k"], blocks: list[Block], replacement: Float[Tensor, " unit"], at: AblateAt = "all"
+) -> SetAblation:
     """A `SetAblation` of pool units given by flat index (`pool`), each set to its entry of `replacement`."""
     starts = dict(zip(blocks, offsets(blocks)))
     chosen = split_by_block(flat, blocks)
     values = {block: replacement[idx + starts[block]] for block, idx in chosen.items()}
-    return SetAblation(chosen, values)
+    return SetAblation(chosen, values, at)
 
 
 class ReadBatch(NamedTuple):

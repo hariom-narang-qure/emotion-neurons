@@ -65,7 +65,7 @@ def main():
         order = orders[f"{name}/order"]
         for size in cfg.sizes:
             assert size <= len(order), f"{name} has {len(order)} neurons, {size} wanted"
-            ablation = set_ablation(order[:size], blocks, replacement)
+            ablation = set_ablation(order[:size], blocks, replacement, cfg.ablate_at)
             condition = Condition(name=f"{name}/k{size}", kind=name, layers=ablation.layers)
             condition_acts, condition_replies, fraction = run_condition(model, tokenizer, adapter, ablation=ablation, **run)
             result = condition_result(
@@ -85,6 +85,7 @@ def main():
         "target": cfg.target,
         "n_val": {c: len(r) for c, r in val.items()},
         "replacement": cfg.means.value,
+        "ablate_at": cfg.ablate_at,
         "conditions": [r.model_dump() for r in results],
         "seconds": round(time.time() - t0),
     }

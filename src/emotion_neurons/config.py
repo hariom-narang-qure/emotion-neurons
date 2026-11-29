@@ -457,6 +457,9 @@ class RefusalSetAblationRunConfig(RunConfig):
     order_names: list[str] = ["greedy", "random_seed0"]
     means: ReplacementConfig = Field(description="the values that replace each ablated unit; `attn` for a pool with attention")
     sizes: list[int] = [10, 76, 300, 1000, 3550, 10_000]
+    ablate_at: Literal["all", "last_prompt_token"] = Field(
+        "all", description="every position, or only the last prompt token (`ablation.SetAblation`)"
+    )
     batch_size: int = 16
     refusal_check: RefusalCheckConfig = RefusalCheckConfig()
 

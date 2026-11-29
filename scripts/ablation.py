@@ -39,7 +39,7 @@ def main():
     adapter = adapter_for(cfg.model)
     model, tokenizer = adapter.load(cfg.device)
     n_layers = model.config.num_hidden_layers
-    poles = load_poles(cfg.thresholds, cfg.low, cfg.high, model.device)
+    poles = load_poles(cfg.thresholds, cfg.low, cfg.high, model.device, cfg.replacement)
     ablations = [MeanAblation(poles, a.kind, a.layers(n_layers), a.positions, cfg.writer) for a in cfg.ablations]
     names = [a.name(n_layers) for a in cfg.ablations]
 
@@ -69,6 +69,7 @@ def main():
         "model": cfg.model.name,
         "thresholds": str(cfg.thresholds),
         "band": [cfg.low, cfg.high],
+        "replacement": cfg.replacement,
         "writer": cfg.writer.model_dump(),
         "ablations": [r.model_dump() for r in results],
     }

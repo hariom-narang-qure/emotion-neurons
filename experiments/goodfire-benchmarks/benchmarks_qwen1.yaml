@@ -1,0 +1,25 @@
+# Benchmarks of Qwen-1 7B Chat, intact and under band ablation with the median (issue #46).
+# Parts: MLP neurons, attention writers, and both together. Bands p5/p95 and p3/p97. Layers k to 31 for k = 0, 12, 24.
+# Random control at k = 0, as many units per token as the band, per writer.
+#   python scripts/benchmarks.py --config experiments/goodfire-benchmarks/benchmarks_qwen1.yaml   # GPU, L4
+run_id: qwen1
+results_dir: experiments/goodfire-benchmarks
+model:
+  family: qwen1
+  name: Qwen/Qwen-7B-Chat
+  revision: 93a65d34827a3cc269b727e67004743b723e2f83
+poles:
+  mlp: {thresholds: experiments/goodfire-benchmarks/poles_qwen1_mlp/thresholds.safetensors, replacement: p50}
+  attn: {thresholds: experiments/goodfire-benchmarks/poles_qwen1_attn/thresholds.safetensors, replacement: p50}
+sweep:
+  parts: [mlp, attn, both]
+  bands: [[p5, p95], [p3, p97]]
+  starts: [0, 12, 24]
+  random_starts: [0]
+benchmarks:
+  - {kind: mmlu, shots: 0, n_items: 1000, batch_size: 16}
+  - {kind: arc, subset: challenge, batch_size: 16}
+  - {kind: arc, subset: easy, n_items: 1000, batch_size: 16}
+  - {kind: hellaswag, n_items: 1000, batch_size: 16}
+  - {kind: winogrande, batch_size: 16}
+  - {kind: gsm8k, shots: 5, n_items: 250, max_new_tokens: 256, batch_size: 8}

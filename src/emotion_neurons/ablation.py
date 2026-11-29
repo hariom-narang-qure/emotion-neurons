@@ -16,7 +16,7 @@
 """
 
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Literal, NamedTuple
 
@@ -138,6 +138,23 @@ class MeanAblation:
             for layer in self.layers
         ]
         with hooks(handles):
+            yield
+
+
+class StackedAblation:
+    """Several ablations applied in the same forward pass, e.g. MLP neurons and attention writers together.
+
+    - Each part keeps its own poles, writer and random draw: a random control matches each writer's band count.
+    """
+
+    def __init__(self, parts: list[MeanAblation]):
+        self.parts = parts
+
+    @contextmanager
+    def applied(self, model: PreTrainedModel, adapter: ModelAdapter) -> Iterator[None]:
+        with ExitStack() as stack:
+            for part in self.parts:
+                stack.enter_context(part.applied(model, adapter))
             yield
 
 

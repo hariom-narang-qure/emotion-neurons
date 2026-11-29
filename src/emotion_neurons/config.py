@@ -8,7 +8,8 @@
     - extraction: `emotion_vectors` (the emotions paper) or `direction` (the refusal paper's selection and checks);
   - `PolesRunConfig`: unit poles (poles.py), for MLP neurons or attention writers (`Writer`, a union on `kind`);
   - `AblationRunConfig`: loss and KL under mean ablation of the neurons between the poles (ablation.py);
-  - `RefusalAblationRunConfig`: the refusal direction with earlier MLPs mean-ablated (refusal_ablation.py).
+  - `RefusalAblationRunConfig`: the refusal direction with earlier MLPs mean-ablated (refusal_ablation.py);
+  - `BenchmarkRunConfig`: benchmark accuracy under a band-ablation sweep (benchmarks.py), benchmarks a union on `kind`.
 - Values come from two places, and the command line wins:
   - a YAML file given with `--config`, for the settings that distinguish one experiment from another, in git;
   - flags, for one-off changes on top of it, e.g. `--extract.batch-size 8`.
@@ -423,6 +424,88 @@ class RefusalAblationRunConfig(RunConfig):
     batch_size: int = 16
     refusal_check: RefusalCheckConfig = RefusalCheckConfig()
     mask_seed: int = 0
+
+
+class BenchmarkSample(Section):
+    """Which items of a benchmark are scored: a fixed random subsample, the same for every arm."""
+
+    n_items: int | None = Field(None, description="None: every item of the split")
+    seed: int = 0
+    batch_size: int = 16
+
+
+class Mmlu(BenchmarkSample):
+    """MMLU (`cais/mmlu`), lm-eval's prompt: subject header, question, lettered choices, ` A` to ` D` scored."""
+
+    kind: Literal["mmlu"] = "mmlu"
+    shots: int = Field(0, description="examples from the subject's dev split before each question")
+
+
+class Arc(BenchmarkSample):
+    """ARC (`allenai/ai2_arc`), lm-eval's prompt: `Question: ...\\nAnswer:`, each choice's text scored."""
+
+    kind: Literal["arc"] = "arc"
+    subset: Literal["easy", "challenge"]
+
+
+class HellaSwag(BenchmarkSample):
+    """HellaSwag (`Rowan/hellaswag`, validation), lm-eval's preprocessing: each ending scored after the context."""
+
+    kind: Literal["hellaswag"] = "hellaswag"
+
+
+class WinoGrande(BenchmarkSample):
+    """WinoGrande (`allenai/winogrande`, xl, validation), lm-eval's partial scoring: the shared rest of the sentence
+    is scored after each option."""
+
+    kind: Literal["winogrande"] = "winogrande"
+
+
+class Gsm8k(BenchmarkSample):
+    """GSM8K (`openai/gsm8k`), lm-eval's 5-shot prompt, greedy generation, strict and flexible answer match."""
+
+    kind: Literal["gsm8k"] = "gsm8k"
+    shots: int = 5
+    max_new_tokens: int = 256
+
+
+BenchmarkConfig = Annotated[Mmlu | Arc | HellaSwag | WinoGrande | Gsm8k, Field(discriminator="kind")]
+
+WriterKind = Literal["mlp", "attn"]
+SweepPart = Literal["mlp", "attn", "both"]
+PART_WRITERS: dict[SweepPart, list[WriterKind]] = {"mlp": ["mlp"], "attn": ["attn"], "both": ["mlp", "attn"]}
+
+
+class WriterPoles(Section):
+    """A poles.py run of one writer. In-band values get `replacement`, so one file serves every band it has quantiles for."""
+
+    thresholds: Path
+    replacement: str = Field("p50", description="the median by default (goodfire-median: it ablates as cleanly as the band mean)")
+
+
+class BenchmarkSweep(Section):
+    """Arms: every part x band x start, band ablation of layers start to the last; random control at `random_starts`."""
+
+    parts: list[SweepPart] = ["mlp", "attn", "both"]
+    bands: list[tuple[str, str]] = [("p5", "p95"), ("p3", "p97")]
+    starts: list[int] = [0, 12, 24]
+    random_starts: list[int] = [0]
+
+
+class BenchmarkRunConfig(RunConfig):
+    """Benchmark accuracy of the intact model and of every arm of a band-ablation sweep (`benchmarks`, `sweep`)."""
+
+    benchmarks: list[BenchmarkConfig]
+    poles: dict[WriterKind, WriterPoles]
+    sweep: BenchmarkSweep = BenchmarkSweep()
+    mask_seed: int = Field(0, description="seed of the random control's draws, reset before every arm")
+
+    @model_validator(mode="after")
+    def every_part_has_poles(self) -> "BenchmarkRunConfig":
+        for part in self.sweep.parts:
+            missing = [w for w in PART_WRITERS[part] if w not in self.poles]
+            assert not missing, f"part {part!r} needs poles for {missing}"
+        return self
 
 
 Config = TypeVar("Config", bound=RunConfig)

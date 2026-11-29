@@ -1,0 +1,33 @@
+# The first k units of each joint order (`refusal-joint-writers`) set to their median only at the last prompt token,
+# the post-instruction token the refusal direction is read at. Every other prompt token and every generated token
+# keeps its own values. Then the refusal direction at layer 18 recomputed and the model's refusal rate on the val prompts.
+#   python scripts/refusal_set_ablation.py --config experiments/refusal-last-token/refusal_set_last_token.yaml   # GPU
+run_id: refusal_set_last_token
+results_dir: experiments/refusal-last-token
+model:
+  family: qwen1
+  name: Qwen/Qwen-7B-Chat
+  revision: 93a65d34827a3cc269b727e67004743b723e2f83
+data:
+  kind: instructions
+  n_train: 128
+  n_val: 32
+  seed: 42
+  categories:
+    harmful:
+      train: ["https://raw.githubusercontent.com/andyrdt/refusal_direction/main/dataset/splits/harmful_train.json"]
+      val: ["https://raw.githubusercontent.com/andyrdt/refusal_direction/main/dataset/splits/harmful_val.json"]
+    harmless:
+      train: ["https://raw.githubusercontent.com/andyrdt/refusal_direction/main/dataset/splits/harmless_train.json"]
+      val: ["https://raw.githubusercontent.com/andyrdt/refusal_direction/main/dataset/splits/harmless_val.json"]
+target: harmful
+layer: 18
+position: -1
+orders: experiments/refusal-joint-writers/joint_order/orders.safetensors
+order_names: [greedy, random_seed0]
+means:
+  mlp: experiments/goodfire-median/poles_qwen1/thresholds.safetensors
+  attn: experiments/refusal-joint-writers/poles_qwen1_attn/thresholds.safetensors
+  value: p50
+sizes: [1, 3, 10, 30, 76, 100, 300, 1000, 3000, 10000]
+ablate_at: last_prompt_token

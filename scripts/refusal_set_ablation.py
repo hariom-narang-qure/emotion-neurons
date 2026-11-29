@@ -1,4 +1,4 @@
-"""The refusal direction and the model's own refusal rate with the first k neurons of each order mean-ablated. GPU.
+"""The refusal direction and the model's own refusal rate with the first k neurons of each order ablated. GPU.
 
     python scripts/refusal_set_ablation.py --config experiments/refusal-set-ablation/refusal_set_ablation.yaml
 
@@ -43,9 +43,10 @@ def main():
     phrases = cfg.refusal_check.refusal_phrases
     run = dict(train=train, val=val, layer=cfg.layer, position=cfg.position, batch_size=cfg.batch_size, g=cfg.refusal_check)
     orders = load_file(str(cfg.orders))
-    poles = load_file(str(cfg.means))
-    mean_layers = poles["layers"].tolist()
-    d_mlp = poles["mean"].shape[1]
+    poles = load_file(str(cfg.means.mlp))
+    values = poles[cfg.means.value]
+    value_layers = poles["layers"].tolist()
+    d_mlp = values.shape[1]
 
     acts, intact_replies, _ = run_condition(model, tokenizer, adapter, ablation=None, **run)
     intact_vectors = site_vectors(acts, cfg.target)
@@ -58,7 +59,7 @@ def main():
         order = orders[f"{name}/order"]
         for size in cfg.sizes:
             assert size <= len(order), f"{name} has {len(order)} neurons, {size} wanted"
-            ablation = set_ablation(order[:size], poles["mean"], mean_layers, d_mlp)
+            ablation = set_ablation(order[:size], values, value_layers, d_mlp)
             condition = Condition(name=f"{name}/k{size}", kind=name, layers=ablation.layers)
             condition_acts, condition_replies, fraction = run_condition(model, tokenizer, adapter, ablation=ablation, **run)
             result = condition_result(
@@ -77,6 +78,7 @@ def main():
         "site": {"layer": cfg.layer, "position": cfg.position},
         "target": cfg.target,
         "n_val": {c: len(r) for c, r in val.items()},
+        "replacement": cfg.means.value,
         "conditions": [r.model_dump() for r in results],
         "seconds": round(time.time() - t0),
     }

@@ -9,7 +9,7 @@ once their parts are removed from it.
   - Δā_n: its mean activation at the site's position, target minus other, over the train prompts.
   - w_n: its column of W_down.
   - Only the direct write at the site's position counts, not paths through attention or later MLPs.
-- A mean ablation sets a neuron to one value for both categories, whatever the mean (band or all tokens).
+- An ablation sets a neuron to one value for both categories, whatever the value (band mean, all-token mean, median).
   - So it removes exactly `u_n` from r.
 - Orders (`config.NeuronOrder`), a union on `kind`:
   - greedy (`sparse.greedy_set`): the neurons whose parts rebuild r, most useful first;
@@ -51,6 +51,7 @@ from .config import (
     ProbeEvaluation,
     RandomDirections,
     RandomOrder,
+    Replacement,
     ResidPreSite,
 )
 from .datasets import Rendered
@@ -201,11 +202,11 @@ def flat_w(W: Float[Tensor, "layer d_model neuron"]) -> Float[Tensor, "d_model n
     return rearrange(W, "layer d_model neuron -> d_model (layer neuron)")
 
 
-def pool_means(path: Path, layers: list[int]) -> Float[Tensor, " neuron"]:
-    """The `mean` of each pool layer from a poles.py thresholds file, flattened like the pool."""
-    t = load_file(str(path))
+def pool_means(replacement: Replacement, layers: list[int]) -> Float[Tensor, " neuron"]:
+    """The replacement value of each pool neuron from a poles.py thresholds file, flattened like the pool."""
+    t = load_file(str(replacement.mlp))
     rows = [t["layers"].tolist().index(layer) for layer in layers]
-    return t["mean"][rows].flatten()
+    return t[replacement.value][rows].flatten()
 
 
 def accumulated(pool: Pool, order: Int[Tensor, " neuron"], sizes: list[int], chunk: int = 4096) -> Iterator[Accumulated]:

@@ -10,7 +10,7 @@
 - The hook replaces the input of each ablated layer's writer projection (`models.writer_projection`): `down_proj`
   for MLP neurons, `o_proj` for attention writers. The change reaches the residual stream through that projection.
 - Every layer's hook sees the activations that the ablations before it produce, as in the Goodfire paper.
-- Set ablation (`SetAblation`): chosen neurons are set to fixed values (e.g. their band means) at every position.
+- Set ablation (`SetAblation`): chosen neurons are set to fixed values (e.g. their band means or medians) at every position.
 - Against the intact model, on the same tokens:
   - loss: next-token cross-entropy, summed over the read positions;
   - KL(intact || ablated) of the next-token distributions, summed over the read positions.
@@ -173,12 +173,12 @@ class SetAblation:
 
 
 def set_ablation(
-    flat: Int[Tensor, " k"], means: Float[Tensor, "layer neuron"], mean_layers: list[int], d_mlp: int
+    flat: Int[Tensor, " k"], replacement: Float[Tensor, "layer neuron"], replacement_layers: list[int], d_mlp: int
 ) -> SetAblation:
-    """A `SetAblation` of neurons given as layer * d_mlp + neuron, each set to its row of `means`."""
+    """A `SetAblation` of neurons given as layer * d_mlp + neuron, each set to its row of `replacement`."""
     layers, neurons = flat // d_mlp, flat % d_mlp
     chosen = {int(layer): neurons[layers == layer] for layer in layers.unique()}
-    values = {layer: means[mean_layers.index(layer)][idx] for layer, idx in chosen.items()}
+    values = {layer: replacement[replacement_layers.index(layer)][idx] for layer, idx in chosen.items()}
     return SetAblation(chosen, values, d_mlp)
 
 

@@ -402,11 +402,29 @@ class AblationRunConfig(RunConfig):
 
 
 class BandPoles(Section):
-    """A band of a poles.py run: values strictly between `low` and `high` are mean-ablated (`ablation`)."""
+    """A band of a poles.py run: values strictly between `low` and `high` are ablated (`ablation`)."""
 
     thresholds: Path
     low: str
     high: str
+    replacement: str = Field("mean", description="the stored tensor that in-band values get: `mean` or a quantile such as `p50`")
+
+
+class Replacement(Section):
+    """The values that ablated units get, from a poles.py run of their layers (`poles`)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    mlp: Path = Field(description="poles.py output of the MLP neurons")
+    value: str = Field("mean", description="the stored tensor: `mean` (band mean by default) or a quantile such as `p50`")
+
+
+def mlp_shorthand(value: object) -> object:
+    """`means: <path>` means `{mlp: <path>, value: mean}`."""
+    return {"mlp": value} if isinstance(value, (str, Path)) else value
+
+
+ReplacementConfig = Annotated[Replacement, BeforeValidator(mlp_shorthand)]
 
 
 class RefusalAblationRunConfig(RunConfig):
@@ -436,7 +454,7 @@ class RefusalSetAblationRunConfig(RunConfig):
     position: int = Field(-1, description="post-instruction position, counted from the end")
     orders: Path = Field(description="direction_sets.py output with `<name>/order` (layer * d_mlp + neuron) per order")
     order_names: list[str] = ["greedy", "random_seed0"]
-    means: Path = Field(description="poles.py output whose `mean` (band mean by default) replaces each ablated neuron")
+    means: ReplacementConfig = Field(description="the values that replace each ablated neuron")
     sizes: list[int] = [10, 76, 300, 1000, 3550, 10_000]
     batch_size: int = 16
     refusal_check: RefusalCheckConfig = RefusalCheckConfig()
@@ -511,14 +529,14 @@ class ProbeEvaluation(Section):
 
 
 class AblationEvaluation(Section):
-    """The removed neurons are mean-ablated in every prompt, then the reduced direction scores them by cosine.
+    """The removed neurons are ablated in every prompt, then the reduced direction scores them by cosine.
 
     - Each prompt moves by `-sum (a_n - m_n) w_n` over the removed neurons.
     - Exact at an mlp_out site. At a resid_pre site it counts only their direct write at the site's position.
     """
 
     kind: Literal["ablation"] = "ablation"
-    means: Path = Field(description="poles.py output whose `mean` (band mean by default) replaces each removed neuron")
+    means: ReplacementConfig = Field(description="the values that replace each removed neuron")
 
 
 class OnlyEvaluation(Section):

@@ -68,9 +68,9 @@ def greedy_summary(ordering: Ordering, parts: Parts, direction: Vector, layers: 
 
 
 def means_for(evaluations: list[Evaluation], layers: list[int], device: str) -> Tensor | None:
-    paths = {e.means for e in evaluations if isinstance(e, AblationEvaluation)}
-    assert len(paths) <= 1, f"one means file per run, got {paths}"
-    return pool_means(paths.pop(), layers).to(device) if paths else None
+    replacements = {e.means for e in evaluations if isinstance(e, AblationEvaluation)}
+    assert len(replacements) <= 1, f"one replacement per run, got {replacements}"
+    return pool_means(replacements.pop(), layers).to(device) if replacements else None
 
 
 def main():

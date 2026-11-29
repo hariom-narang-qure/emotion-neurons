@@ -1,0 +1,26 @@
+# Learned band thresholds for the MLP neurons of layers 24 to 31 of Qwen-1 7B Chat, sparsity weight (lambda) 2.0, eps 0.1.
+# Start: the p5/p95 band. Replacement: the median (p50). Every position, as in goodfire-sweep-final.
+#   python scripts/train_bands.py --config experiments/goodfire-learned-thresholds/train_k24_lambda2_eps0p1.yaml   # GPU, L4
+run_id: train_k24_lambda2_eps0p1
+model:
+  family: qwen1
+  name: Qwen/Qwen-7B-Chat
+  revision: 93a65d34827a3cc269b727e67004743b723e2f83
+results_dir: experiments/goodfire-learned-thresholds
+thresholds: experiments/goodfire-learned-thresholds/poles_qwen1/thresholds.safetensors
+low: p5
+high: p95
+replacement: p50
+# Past the 70k tokens per corpus of the poles run and the 35k of the held-out text.
+text:
+  batch_size: 4
+  skip_first: 0
+  corpora:
+    - {name: fineweb-edu, path: HuggingFaceFW/fineweb-edu, config: sample-10BT, skip_tokens: 105000, tokens: 200000}
+    - {name: tinystories, path: roneneldan/TinyStories, skip_tokens: 105000, tokens: 200000}
+    - {name: ultrachat, path: HuggingFaceH4/ultrachat_200k, split: train_sft, field: messages, skip_tokens: 105000, tokens: 200000}
+training:
+  start: 24
+  sparsity_weight: 2.0
+  eps: 0.1
+  lr: 0.01

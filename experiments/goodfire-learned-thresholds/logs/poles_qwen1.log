@@ -1,0 +1,38 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[corpus] fineweb-edu: 303 windows, 70086 tokens
+[corpus] tinystories: 386 windows, 70180 tokens
+[corpus] ultrachat: 296 windows, 70123 tokens
+[poles] layer 0: 11008 units over 210389 tokens, 46s
+[poles] layer 1: 11008 units over 210389 tokens, 54s
+[poles] layer 2: 11008 units over 210389 tokens, 62s
+[poles] layer 3: 11008 units over 210389 tokens, 70s
+[poles] layer 4: 11008 units over 210389 tokens, 78s
+[poles] layer 5: 11008 units over 210389 tokens, 87s
+[poles] layer 6: 11008 units over 210389 tokens, 96s
+[poles] layer 7: 11008 units over 210389 tokens, 105s
+[poles] layer 8: 11008 units over 210389 tokens, 114s
+[poles] layer 9: 11008 units over 210389 tokens, 124s
+[poles] layer 10: 11008 units over 210389 tokens, 134s
+[poles] layer 11: 11008 units over 210389 tokens, 144s
+[poles] layer 12: 11008 units over 210389 tokens, 155s
+[poles] layer 13: 11008 units over 210389 tokens, 165s
+[poles] layer 14: 11008 units over 210389 tokens, 176s
+[poles] layer 15: 11008 units over 210389 tokens, 187s
+[poles] layer 16: 11008 units over 210389 tokens, 198s
+[poles] layer 17: 11008 units over 210389 tokens, 210s
+[poles] layer 18: 11008 units over 210389 tokens, 221s
+[poles] layer 19: 11008 units over 210389 tokens, 233s
+[poles] layer 20: 11008 units over 210389 tokens, 245s
+[poles] layer 21: 11008 units over 210389 tokens, 257s
+[poles] layer 22: 11008 units over 210389 tokens, 270s
+[poles] layer 23: 11008 units over 210389 tokens, 283s
+[poles] layer 24: 11008 units over 210389 tokens, 296s
+[poles] layer 25: 11008 units over 210389 tokens, 309s
+[poles] layer 26: 11008 units over 210389 tokens, 323s
+[poles] layer 27: 11008 units over 210389 tokens, 337s
+[poles] layer 28: 11008 units over 210389 tokens, 351s
+[poles] layer 29: 11008 units over 210389 tokens, 365s
+[poles] layer 30: 11008 units over 210389 tokens, 379s
+[poles] layer 31: 11008 units over 210389 tokens, 393s
+[saved] experiments/goodfire-learned-thresholds/poles_qwen1/thresholds.safetensors
+[total] 394s

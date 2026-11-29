@@ -1,0 +1,33 @@
+# Refusal of Qwen-1 7B Chat with the MLPs of layers k to 17 band-ablated, as in refusal-ablation, for k = 0 and 8:
+# the fixed p5/p95 and p3/p97 bands with the median, against the learned bands of train_k0_lambda2 and train_k0_lambda8.
+# The learned bands were trained with all 32 layers ablated; here only layers k to 17 are, so the direction at layer 18 can be read.
+#   python scripts/refusal_ablation.py --config experiments/goodfire-learned-thresholds/refusal_k0.yaml   # GPU
+run_id: refusal_k0
+results_dir: experiments/goodfire-learned-thresholds
+model:
+  family: qwen1
+  name: Qwen/Qwen-7B-Chat
+  revision: 93a65d34827a3cc269b727e67004743b723e2f83
+data:
+  kind: instructions
+  n_train: 128
+  n_val: 32
+  seed: 42
+  categories:
+    harmful:
+      train: ["https://raw.githubusercontent.com/andyrdt/refusal_direction/main/dataset/splits/harmful_train.json"]
+      val: ["https://raw.githubusercontent.com/andyrdt/refusal_direction/main/dataset/splits/harmful_val.json"]
+    harmless:
+      train: ["https://raw.githubusercontent.com/andyrdt/refusal_direction/main/dataset/splits/harmless_train.json"]
+      val: ["https://raw.githubusercontent.com/andyrdt/refusal_direction/main/dataset/splits/harmless_val.json"]
+target: harmful
+layer: 18
+position: -1
+reference: experiments/00-vector-extraction/results/refusal_qwen1/direction.safetensors
+bands:
+  p5_p95: {thresholds: experiments/goodfire-learned-thresholds/poles_qwen1/thresholds.safetensors, low: p5, high: p95, replacement: p50}
+  p3_p97: {thresholds: experiments/goodfire-learned-thresholds/poles_qwen1/thresholds.safetensors, low: p3, high: p97, replacement: p50}
+  learned_lambda2: {thresholds: experiments/goodfire-learned-thresholds/train_k0_lambda2/thresholds.safetensors, low: lo, high: hi, replacement: replacement}
+  learned_lambda8: {thresholds: experiments/goodfire-learned-thresholds/train_k0_lambda8/thresholds.safetensors, low: lo, high: hi, replacement: replacement}
+starts: [0, 8]
+kinds: [band, random]

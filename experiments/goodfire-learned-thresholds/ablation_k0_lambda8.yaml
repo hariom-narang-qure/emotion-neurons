@@ -1,0 +1,22 @@
+# The learned band of train_k0_lambda8 (layers 0 to 31) on the held-out text, hard gates, with the random control.
+#   python scripts/ablation.py --config experiments/goodfire-learned-thresholds/ablation_k0_lambda8.yaml   # GPU, L4
+run_id: ablation_k0_lambda8
+model:
+  family: qwen1
+  name: Qwen/Qwen-7B-Chat
+  revision: 93a65d34827a3cc269b727e67004743b723e2f83
+results_dir: experiments/goodfire-learned-thresholds
+thresholds: experiments/goodfire-learned-thresholds/train_k0_lambda8/thresholds.safetensors
+low: lo
+high: hi
+replacement: replacement
+text:
+  batch_size: 8
+  skip_first: 0
+  corpora:
+    - {name: fineweb-edu, path: HuggingFaceFW/fineweb-edu, config: sample-10BT, skip_tokens: 70000, tokens: 35000}
+    - {name: tinystories, path: roneneldan/TinyStories, skip_tokens: 70000, tokens: 35000}
+    - {name: ultrachat, path: HuggingFaceH4/ultrachat_200k, split: train_sft, field: messages, skip_tokens: 70000, tokens: 35000}
+ablations:
+  - {kind: band, start: 0}
+  - {kind: random, start: 0}

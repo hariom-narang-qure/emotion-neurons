@@ -22,4 +22,4 @@ benchmarks:
   - {kind: arc, subset: easy, n_items: 1000, batch_size: 16}
   - {kind: hellaswag, n_items: 1000, batch_size: 16}
   - {kind: winogrande, batch_size: 16}
-  - {kind: gsm8k, shots: 5, n_items: 250, max_new_tokens: 256, batch_size: 8}
+  - {kind: gsm8k, shots: 5, n_items: 250, max_new_tokens: 256, batch_size: 4}

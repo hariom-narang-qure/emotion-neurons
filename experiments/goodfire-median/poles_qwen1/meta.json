@@ -34,7 +34,10 @@
   30,
   31
  ],
- "tokens": 210676,
+ "writer": {
+  "kind": "mlp"
+ },
+ "tokens": 210389,
  "quantiles": {
   "p1": 0.01,
   "p3": 0.03,

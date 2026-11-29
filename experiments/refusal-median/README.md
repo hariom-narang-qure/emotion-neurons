@@ -24,7 +24,11 @@ python scripts/refusal_set_ablation.py --config experiments/refusal-median/refus
   - The greedy order reproduces `refusal-sparse-set`: 50.1% of r rebuilt at 76 neurons.
 - The runs used the code of `refusal-joint-writers` (commit 9812b8d), whose pool code covers this MLP-only case.
 - `refusal_set_median/results.json`: one record per condition: cosine, norm, refusal rates.
-- `greedy_order/`, the poles file and `replies.json` are kept on the local machine only, in `/realdata/hariom.narang/emotion-neurons/runs/`.
+- `refusal_set_median/replies.json`: every reply, per condition and category.
+- `logs/`: the output of the three runs.
+- The regenerated inputs are committed where the configs read them:
+  - `goodfire-median/poles_qwen1/thresholds.safetensors` (14 MB), with its `meta.json` from this run (210,389 tokens);
+  - `refusal-set-ablation/greedy_order/` (`orders.safetensors` and `results.json`).
 
 ## Results
 

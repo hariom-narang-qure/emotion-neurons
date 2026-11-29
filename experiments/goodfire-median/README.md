@@ -20,6 +20,8 @@ python experiments/goodfire-median/plot.py                                      
 ```
 
 - `poles_qwen1/meta.json`: the poles run over 210,676 tokens. Its `thresholds.safetensors` (about 14 MB) stayed on the Colab runtime and was not kept.
+  - `refusal-median` ran it again and committed `thresholds.safetensors` and its `meta.json`: 210,389 tokens, a corpus 287 tokens shorter.
+    The band mean matches the first run to 0.3% of the band width at the median neuron.
 - `offsets.json`: the reproduction check and, per band and layer, the distribution of (median - band mean) / band width.
 - `ablation_sweep/`, `ablation_sweep_p5/`: `ablation.json`, one record per ablation.
 - `report.html`: loss change and KL against the first ablated layer, median (solid) and band mean of `goodfire-sweep-final` (dashed).

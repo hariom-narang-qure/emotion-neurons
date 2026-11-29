@@ -1,0 +1,19 @@
+[capture] 256 train, 64 val prompts | 70s
+[greedy] 10000 neurons | 82s
+[greedy probe 0] rebuilt 0.000, cosine 1.000, val accuracy 0.969
+[greedy probe 10] rebuilt 0.275, cosine 0.932, val accuracy 0.984
+[greedy probe 76] rebuilt 0.501, cosine 0.817, val accuracy 1.000
+[greedy probe 300] rebuilt 0.639, cosine 0.740, val accuracy 1.000
+[greedy probe 1000] rebuilt 0.767, cosine 0.682, val accuracy 1.000
+[greedy probe 3550] rebuilt 0.900, cosine 0.629, val accuracy 1.000
+[greedy probe 10000] rebuilt 0.975, cosine 0.584, val accuracy 1.000
+[random_seed0] 198144 neurons | 83s
+[random_seed0 probe 0] rebuilt 0.000, cosine 1.000, val accuracy 0.969
+[random_seed0 probe 10] rebuilt -0.000, cosine 1.000, val accuracy 0.969
+[random_seed0 probe 76] rebuilt 0.000, cosine 1.000, val accuracy 0.969
+[random_seed0 probe 300] rebuilt -0.001, cosine 1.000, val accuracy 0.969
+[random_seed0 probe 1000] rebuilt -0.003, cosine 0.999, val accuracy 0.969
+[random_seed0 probe 3550] rebuilt 0.008, cosine 0.994, val accuracy 0.969
+[random_seed0 probe 10000] rebuilt 0.008, cosine 0.985, val accuracy 0.969
+[random_seed0 probe 198144] rebuilt 0.395, cosine 0.534, val accuracy 1.000
+[saved] experiments/refusal-set-ablation/greedy_order/results.json, orders.safetensors | 83s

@@ -400,6 +400,33 @@ class AblationRunConfig(RunConfig):
     mask_seed: int = Field(0, description="seed of the random control's neuron draws")
 
 
+class BandTraining(Section):
+    """Gradient descent on the band thresholds of layers `start` to `stop` (exclusive) (`learned_bands`)."""
+
+    start: int = 24
+    stop: int | None = Field(None, description="None: up to the last layer")
+    sparsity_weight: float = Field(description="lambda: the weight of the active share against the KL per position")
+    eps: float = Field(0.05, gt=0, description="width of the gradient kernel at a threshold, in units of the start band width")
+    lr: float = Field(0.01, gt=0, description="Adam step on the thresholds, in units of the start band width")
+    epochs: int = 1
+    log_every: int = 10
+
+    def layers(self, n_layers: int) -> list[int]:
+        return list(range(self.start, n_layers if self.stop is None else self.stop))
+
+
+class BandTrainingRunConfig(RunConfig):
+    """Band thresholds per neuron, trained against the KL to the intact model and the active share (`learned_bands`)."""
+
+    thresholds: Path = Field(description="poles.py output: the start band and the replacement for every trained layer")
+    low: str = "p5"
+    high: str = "p95"
+    replacement: str = Field("p50", description="the stored tensor that in-band values get; it stays fixed")
+    text: TextSample = Field(description="training text; skip the poles and the held-out windows with `skip_tokens`")
+    training: BandTraining
+    seed: int = Field(0, description="seed of the batch order")
+
+
 class BandPoles(Section):
     """A band of a poles.py run: values strictly between `low` and `high` are mean-ablated (`ablation`)."""
 

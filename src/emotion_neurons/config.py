@@ -433,6 +433,10 @@ class BandPoles(Section):
     thresholds: Path
     low: str
     high: str
+    replacement: str = Field(
+        "mean",
+        description="the stored tensor in-band values get: `mean`, a quantile such as `p50`, or `replacement` of a learned band",
+    )
 
 
 class RefusalAblationRunConfig(RunConfig):

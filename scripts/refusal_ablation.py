@@ -58,7 +58,7 @@ def main():
     )
 
     for band, spec in cfg.bands.items():
-        poles = load_poles(spec.thresholds, spec.low, spec.high, model.device)
+        poles = load_poles(spec.thresholds, spec.low, spec.high, model.device, spec.replacement)
         for kind in cfg.kinds:
             for start in cfg.starts:
                 condition = Condition(
